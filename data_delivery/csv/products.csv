@@ -1,0 +1,201 @@
+﻿product_id,sku,product_name,category,cost_price,unit_price,is_active,created_at
+1,SKU-0001,Tai nghe Bluetooth Pro X,Phụ kiện công nghệ,452000.0,658000.0,True,2025-10-29 18:00:00
+2,SKU-0002,Tai nghe Bluetooth Pro X (Bản Pro),Phụ kiện công nghệ,615000.0,913000.0,True,2025-11-03 18:00:00
+3,SKU-0003,Tai nghe Bluetooth Pro X (Bản Lite),Phụ kiện công nghệ,783000.0,1252000.0,True,2026-09-04 18:00:00
+4,SKU-0004,Tai nghe Bluetooth Pro X (Bản 2026),Phụ kiện công nghệ,679000.0,995000.0,True,2025-12-21 18:00:00
+5,SKU-0005,Sạc nhanh GaN 65W (Bản Tiêu Chuẩn),Phụ kiện công nghệ,662000.0,936000.0,True,2026-02-12 18:00:00
+6,SKU-0006,Sạc nhanh GaN 65W (Bản Pro),Phụ kiện công nghệ,435000.0,672000.0,True,2026-04-28 18:00:00
+7,SKU-0007,Sạc nhanh GaN 65W (Bản Lite),Phụ kiện công nghệ,292000.0,424000.0,True,2026-01-08 18:00:00
+8,SKU-0008,Sạc nhanh GaN 65W (Bản 2026),Phụ kiện công nghệ,644000.0,1030000.0,True,2026-05-08 18:00:00
+9,SKU-0009,Cáp sạc Type-C bọc dù (Bản Tiêu Chuẩn),Phụ kiện công nghệ,172000.0,259000.0,True,2026-06-07 18:00:00
+10,SKU-0010,Cáp sạc Type-C bọc dù (Bản Pro),Phụ kiện công nghệ,344000.0,487000.0,True,2026-05-12 18:00:00
+11,SKU-0011,Cáp sạc Type-C bọc dù (Bản Lite),Phụ kiện công nghệ,112000.0,182000.0,True,2026-01-01 18:00:00
+12,SKU-0012,Cáp sạc Type-C bọc dù (Bản 2026),Phụ kiện công nghệ,754000.0,1161000.0,True,2026-01-22 18:00:00
+13,SKU-0013,Chuột không dây Silent (Bản Tiêu Chuẩn),Phụ kiện công nghệ,223000.0,332000.0,True,2026-04-10 18:00:00
+14,SKU-0014,Chuột không dây Silent (Bản Pro),Phụ kiện công nghệ,461000.0,700000.0,True,2025-10-20 18:00:00
+15,SKU-0015,Chuột không dây Silent (Bản Lite),Phụ kiện công nghệ,682000.0,1105000.0,True,2026-04-10 18:00:00
+16,SKU-0016,Chuột không dây Silent (Bản 2026),Phụ kiện công nghệ,798000.0,1102000.0,True,2026-03-23 18:00:00
+17,SKU-0017,Bàn phím cơ mini 75% (Bản Tiêu Chuẩn),Phụ kiện công nghệ,88000.0,123000.0,True,2026-01-22 18:00:00
+18,SKU-0018,Bàn phím cơ mini 75% (Bản Pro),Phụ kiện công nghệ,422000.0,612000.0,True,2026-08-02 18:00:00
+19,SKU-0019,Bàn phím cơ mini 75% (Bản Lite),Phụ kiện công nghệ,271000.0,440000.0,True,2026-04-19 18:00:00
+20,SKU-0020,Bàn phím cơ mini 75% (Bản 2026),Phụ kiện công nghệ,246000.0,367000.0,True,2026-06-19 18:00:00
+21,SKU-0021,Pin sạc dự phòng 20000mAh (Bản Tiêu Chuẩn),Phụ kiện công nghệ,850000.0,1153000.0,True,2025-11-11 18:00:00
+22,SKU-0022,Pin sạc dự phòng 20000mAh (Bản Pro),Phụ kiện công nghệ,547000.0,836000.0,True,2026-02-12 18:00:00
+23,SKU-0023,Pin sạc dự phòng 20000mAh (Bản Lite),Phụ kiện công nghệ,828000.0,1217000.0,True,2026-05-21 18:00:00
+24,SKU-0024,Pin sạc dự phòng 20000mAh (Bản 2026),Phụ kiện công nghệ,338000.0,530000.0,True,2025-11-19 18:00:00
+25,SKU-0025,Giá đỡ laptop hợp kim nhôm (Bản Tiêu Chuẩn),Phụ kiện công nghệ,425000.0,635000.0,True,2026-03-01 18:00:00
+26,SKU-0026,Giá đỡ laptop hợp kim nhôm (Bản Pro),Phụ kiện công nghệ,387000.0,527000.0,True,2026-05-26 18:00:00
+27,SKU-0027,Giá đỡ laptop hợp kim nhôm (Bản Lite),Phụ kiện công nghệ,861000.0,1404000.0,True,2026-01-06 18:00:00
+28,SKU-0028,Giá đỡ laptop hợp kim nhôm (Bản 2026),Phụ kiện công nghệ,190000.0,280000.0,True,2026-05-08 18:00:00
+29,SKU-0029,Loa Bluetooth chống nước (Bản Tiêu Chuẩn),Phụ kiện công nghệ,671000.0,987000.0,True,2026-09-08 18:00:00
+30,SKU-0030,Loa Bluetooth chống nước (Bản Pro),Phụ kiện công nghệ,247000.0,371000.0,True,2026-04-22 18:00:00
+31,SKU-0031,Loa Bluetooth chống nước (Bản Lite),Phụ kiện công nghệ,691000.0,1133000.0,True,2025-12-28 18:00:00
+32,SKU-0032,Loa Bluetooth chống nước (Bản 2026),Phụ kiện công nghệ,283000.0,463000.0,True,2025-12-06 18:00:00
+33,SKU-0033,Hub chuyển đổi USB-C 7-in-1 (Bản Tiêu Chuẩn),Phụ kiện công nghệ,849000.0,1182000.0,True,2025-10-18 18:00:00
+34,SKU-0034,Hub chuyển đổi USB-C 7-in-1 (Bản Pro),Phụ kiện công nghệ,421000.0,668000.0,True,2026-08-26 18:00:00
+35,SKU-0035,Hub chuyển đổi USB-C 7-in-1 (Bản Lite),Phụ kiện công nghệ,172000.0,248000.0,True,2026-07-12 18:00:00
+36,SKU-0036,Hub chuyển đổi USB-C 7-in-1 (Bản 2026),Phụ kiện công nghệ,900000.0,1308000.0,True,2026-03-04 18:00:00
+37,SKU-0037,Webcam Full HD 1080p (Bản Tiêu Chuẩn),Phụ kiện công nghệ,249000.0,371000.0,True,2025-10-20 18:00:00
+38,SKU-0038,Webcam Full HD 1080p (Bản Pro),Phụ kiện công nghệ,231000.0,326000.0,True,2026-06-26 18:00:00
+39,SKU-0039,Webcam Full HD 1080p (Bản Lite),Phụ kiện công nghệ,388000.0,560000.0,True,2026-06-20 18:00:00
+40,SKU-0040,Webcam Full HD 1080p (Bản 2026),Phụ kiện công nghệ,321000.0,516000.0,True,2026-02-11 18:00:00
+41,SKU-0041,Bình giữ nhiệt inox 900ml (Bản Tiêu Chuẩn),Gia dụng thông minh,172000.0,270000.0,True,2026-07-06 18:00:00
+42,SKU-0042,Bình giữ nhiệt inox 900ml (Bản Pro),Gia dụng thông minh,781000.0,1184000.0,True,2026-03-15 18:00:00
+43,SKU-0043,Bình giữ nhiệt inox 900ml (Bản Lite),Gia dụng thông minh,85000.0,127000.0,True,2026-03-30 18:00:00
+44,SKU-0044,Bình giữ nhiệt inox 900ml (Bản 2026),Gia dụng thông minh,182000.0,271000.0,True,2026-03-05 18:00:00
+45,SKU-0045,Đèn bàn LED chống cận (Bản Tiêu Chuẩn),Gia dụng thông minh,795000.0,1124000.0,True,2026-01-24 18:00:00
+46,SKU-0046,Đèn bàn LED chống cận (Bản Pro),Gia dụng thông minh,764000.0,1118000.0,True,2026-01-28 18:00:00
+47,SKU-0047,Đèn bàn LED chống cận (Bản Lite),Gia dụng thông minh,803000.0,1143000.0,True,2026-08-04 18:00:00
+48,SKU-0048,Đèn bàn LED chống cận (Bản 2026),Gia dụng thông minh,476000.0,661000.0,True,2026-07-16 18:00:00
+49,SKU-0049,Máy xay sinh tố cầm tay (Bản Tiêu Chuẩn),Gia dụng thông minh,489000.0,774000.0,True,2026-05-01 18:00:00
+50,SKU-0050,Máy xay sinh tố cầm tay (Bản Pro),Gia dụng thông minh,770000.0,1208000.0,True,2026-02-17 18:00:00
+51,SKU-0051,Máy xay sinh tố cầm tay (Bản Lite),Gia dụng thông minh,691000.0,1014000.0,True,2026-08-17 18:00:00
+52,SKU-0052,Máy xay sinh tố cầm tay (Bản 2026),Gia dụng thông minh,435000.0,651000.0,True,2025-11-26 18:00:00
+53,SKU-0053,Cân điện tử sức khỏe (Bản Tiêu Chuẩn),Gia dụng thông minh,107000.0,152000.0,True,2025-11-15 18:00:00
+54,SKU-0054,Cân điện tử sức khỏe (Bản Pro),Gia dụng thông minh,262000.0,414000.0,True,2026-03-18 18:00:00
+55,SKU-0055,Cân điện tử sức khỏe (Bản Lite),Gia dụng thông minh,450000.0,653000.0,True,2026-09-22 18:00:00
+56,SKU-0056,Cân điện tử sức khỏe (Bản 2026),Gia dụng thông minh,705000.0,1078000.0,True,2026-03-03 18:00:00
+57,SKU-0057,Máy tạo độ ẩm mini (Bản Tiêu Chuẩn),Gia dụng thông minh,159000.0,245000.0,True,2026-07-14 18:00:00
+58,SKU-0058,Máy tạo độ ẩm mini (Bản Pro),Gia dụng thông minh,591000.0,831000.0,True,2026-06-06 18:00:00
+59,SKU-0059,Máy tạo độ ẩm mini (Bản Lite),Gia dụng thông minh,389000.0,576000.0,True,2026-04-02 18:00:00
+60,SKU-0060,Máy tạo độ ẩm mini (Bản 2026),Gia dụng thông minh,473000.0,731000.0,True,2026-02-17 18:00:00
+61,SKU-0061,Quạt tích điện để bàn (Bản Tiêu Chuẩn),Gia dụng thông minh,234000.0,336000.0,True,2026-03-08 18:00:00
+62,SKU-0062,Quạt tích điện để bàn (Bản Pro),Gia dụng thông minh,771000.0,1231000.0,True,2026-09-05 18:00:00
+63,SKU-0063,Quạt tích điện để bàn (Bản Lite),Gia dụng thông minh,347000.0,568000.0,True,2026-02-19 18:00:00
+64,SKU-0064,Quạt tích điện để bàn (Bản 2026),Gia dụng thông minh,263000.0,368000.0,True,2026-01-01 18:00:00
+65,SKU-0065,Nồi chiên không dầu 5L (Bản Tiêu Chuẩn),Gia dụng thông minh,188000.0,280000.0,True,2026-08-11 18:00:00
+66,SKU-0066,Nồi chiên không dầu 5L (Bản Pro),Gia dụng thông minh,434000.0,675000.0,True,2026-08-02 18:00:00
+67,SKU-0067,Nồi chiên không dầu 5L (Bản Lite),Gia dụng thông minh,751000.0,1208000.0,True,2026-09-16 18:00:00
+68,SKU-0068,Nồi chiên không dầu 5L (Bản 2026),Gia dụng thông minh,244000.0,353000.0,True,2025-12-02 18:00:00
+69,SKU-0069,Máy hút bụi cầm tay không dây (Bản Tiêu Chuẩn),Gia dụng thông minh,599000.0,878000.0,True,2026-02-02 18:00:00
+70,SKU-0070,Máy hút bụi cầm tay không dây (Bản Pro),Gia dụng thông minh,91000.0,136000.0,True,2026-03-01 18:00:00
+71,SKU-0071,Máy hút bụi cầm tay không dây (Bản Lite),Gia dụng thông minh,512000.0,810000.0,True,2026-04-20 18:00:00
+72,SKU-0072,Máy hút bụi cầm tay không dây (Bản 2026),Gia dụng thông minh,515000.0,735000.0,True,2025-11-02 18:00:00
+73,SKU-0073,Ấm đun siêu tốc thủy tinh (Bản Tiêu Chuẩn),Gia dụng thông minh,198000.0,303000.0,True,2026-02-04 18:00:00
+74,SKU-0074,Ấm đun siêu tốc thủy tinh (Bản Pro),Gia dụng thông minh,594000.0,868000.0,True,2026-01-23 18:00:00
+75,SKU-0075,Ấm đun siêu tốc thủy tinh (Bản Lite),Gia dụng thông minh,809000.0,1173000.0,True,2025-12-23 18:00:00
+76,SKU-0076,Ấm đun siêu tốc thủy tinh (Bản 2026),Gia dụng thông minh,453000.0,627000.0,True,2026-06-23 18:00:00
+77,SKU-0077,Hộp cơm giữ nhiệt văn phòng (Bản Tiêu Chuẩn),Gia dụng thông minh,514000.0,776000.0,True,2026-03-10 18:00:00
+78,SKU-0078,Hộp cơm giữ nhiệt văn phòng (Bản Pro),Gia dụng thông minh,770000.0,1058000.0,True,2026-09-19 18:00:00
+79,SKU-0079,Hộp cơm giữ nhiệt văn phòng (Bản Lite),Gia dụng thông minh,425000.0,695000.0,True,2025-11-24 18:00:00
+80,SKU-0080,Hộp cơm giữ nhiệt văn phòng (Bản 2026),Gia dụng thông minh,344000.0,485000.0,True,2025-11-12 18:00:00
+81,SKU-0081,Balo laptop chống thấm 15.6 inch (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,825000.0,1330000.0,True,2026-02-12 18:00:00
+82,SKU-0082,Balo laptop chống thấm 15.6 inch (Bản Pro),Thời trang & Phụ kiện,129000.0,192000.0,True,2026-09-02 18:00:00
+83,SKU-0083,Balo laptop chống thấm 15.6 inch (Bản Lite),Thời trang & Phụ kiện,204000.0,329000.0,True,2026-01-30 18:00:00
+84,SKU-0084,Balo laptop chống thấm 15.6 inch (Bản 2026),Thời trang & Phụ kiện,455000.0,621000.0,True,2025-11-20 18:00:00
+85,SKU-0085,Áo thun cotton basic (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,782000.0,1142000.0,True,2026-02-17 18:00:00
+86,SKU-0086,Áo thun cotton basic (Bản Pro),Thời trang & Phụ kiện,425000.0,660000.0,True,2026-09-10 18:00:00
+87,SKU-0087,Áo thun cotton basic (Bản Lite),Thời trang & Phụ kiện,635000.0,908000.0,True,2026-04-25 18:00:00
+88,SKU-0088,Áo thun cotton basic (Bản 2026),Thời trang & Phụ kiện,445000.0,656000.0,True,2026-02-06 18:00:00
+89,SKU-0089,Ví da nam tối giản (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,412000.0,593000.0,True,2026-09-04 18:00:00
+90,SKU-0090,Ví da nam tối giản (Bản Pro),Thời trang & Phụ kiện,690000.0,955000.0,True,2026-09-04 18:00:00
+91,SKU-0091,Ví da nam tối giản (Bản Lite),Thời trang & Phụ kiện,624000.0,981000.0,True,2026-05-18 18:00:00
+92,SKU-0092,Ví da nam tối giản (Bản 2026),Thời trang & Phụ kiện,259000.0,356000.0,True,2026-08-05 18:00:00
+93,SKU-0093,Túi đeo chéo vải Canvas (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,209000.0,328000.0,True,2025-11-02 18:00:00
+94,SKU-0094,Túi đeo chéo vải Canvas (Bản Pro),Thời trang & Phụ kiện,585000.0,865000.0,True,2026-05-05 18:00:00
+95,SKU-0095,Túi đeo chéo vải Canvas (Bản Lite),Thời trang & Phụ kiện,433000.0,711000.0,True,2025-11-10 18:00:00
+96,SKU-0096,Túi đeo chéo vải Canvas (Bản 2026),Thời trang & Phụ kiện,329000.0,535000.0,True,2025-12-28 18:00:00
+97,SKU-0097,Kính mát phân cực UV400 (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,662000.0,985000.0,True,2026-08-14 18:00:00
+98,SKU-0098,Kính mát phân cực UV400 (Bản Pro),Thời trang & Phụ kiện,414000.0,605000.0,True,2026-07-09 18:00:00
+99,SKU-0099,Kính mát phân cực UV400 (Bản Lite),Thời trang & Phụ kiện,703000.0,1155000.0,True,2025-10-31 18:00:00
+100,SKU-0100,Kính mát phân cực UV400 (Bản 2026),Thời trang & Phụ kiện,183000.0,268000.0,True,2026-08-13 18:00:00
+101,SKU-0101,Mũ lưỡi trai thể thao (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,425000.0,692000.0,True,2026-04-21 18:00:00
+102,SKU-0102,Mũ lưỡi trai thể thao (Bản Pro),Thời trang & Phụ kiện,512000.0,753000.0,True,2026-06-20 18:00:00
+103,SKU-0103,Mũ lưỡi trai thể thao (Bản Lite),Thời trang & Phụ kiện,844000.0,1204000.0,True,2025-10-23 18:00:00
+104,SKU-0104,Mũ lưỡi trai thể thao (Bản 2026),Thời trang & Phụ kiện,840000.0,1356000.0,True,2026-02-13 18:00:00
+105,SKU-0105,Thắt lưng da khóa tự động (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,199000.0,316000.0,True,2025-12-04 18:00:00
+106,SKU-0106,Thắt lưng da khóa tự động (Bản Pro),Thời trang & Phụ kiện,347000.0,572000.0,True,2025-11-11 18:00:00
+107,SKU-0107,Thắt lưng da khóa tự động (Bản Lite),Thời trang & Phụ kiện,606000.0,916000.0,True,2026-05-21 18:00:00
+108,SKU-0108,Thắt lưng da khóa tự động (Bản 2026),Thời trang & Phụ kiện,790000.0,1256000.0,True,2026-03-15 18:00:00
+109,SKU-0109,Tất cổ ngắn kháng khuẩn (Set 5) (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,667000.0,995000.0,True,2026-02-11 18:00:00
+110,SKU-0110,Tất cổ ngắn kháng khuẩn (Set 5) (Bản Pro),Thời trang & Phụ kiện,361000.0,568000.0,True,2026-06-19 18:00:00
+111,SKU-0111,Tất cổ ngắn kháng khuẩn (Set 5) (Bản Lite),Thời trang & Phụ kiện,363000.0,545000.0,True,2026-08-30 18:00:00
+112,SKU-0112,Tất cổ ngắn kháng khuẩn (Set 5) (Bản 2026),Thời trang & Phụ kiện,699000.0,1027000.0,True,2026-06-22 18:00:00
+113,SKU-0113,Áo khoác gió chống nắng (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,774000.0,1111000.0,True,2026-09-20 18:00:00
+114,SKU-0114,Áo khoác gió chống nắng (Bản Pro),Thời trang & Phụ kiện,496000.0,700000.0,True,2026-02-22 18:00:00
+115,SKU-0115,Áo khoác gió chống nắng (Bản Lite),Thời trang & Phụ kiện,752000.0,1044000.0,True,2026-05-09 18:00:00
+116,SKU-0116,Áo khoác gió chống nắng (Bản 2026),Thời trang & Phụ kiện,553000.0,846000.0,True,2025-11-01 18:00:00
+117,SKU-0117,Túi đựng phụ kiện du lịch (Bản Tiêu Chuẩn),Thời trang & Phụ kiện,405000.0,559000.0,True,2026-05-30 18:00:00
+118,SKU-0118,Túi đựng phụ kiện du lịch (Bản Pro),Thời trang & Phụ kiện,98000.0,153000.0,True,2026-06-01 18:00:00
+119,SKU-0119,Túi đựng phụ kiện du lịch (Bản Lite),Thời trang & Phụ kiện,145000.0,222000.0,True,2025-11-15 18:00:00
+120,SKU-0120,Túi đựng phụ kiện du lịch (Bản 2026),Thời trang & Phụ kiện,551000.0,841000.0,True,2025-11-01 18:00:00
+121,SKU-0121,Bàn chải điện sóng âm (Bản Tiêu Chuẩn),Chăm sóc cá nhân,689000.0,998000.0,True,2026-03-07 18:00:00
+122,SKU-0122,Bàn chải điện sóng âm (Bản Pro),Chăm sóc cá nhân,567000.0,924000.0,True,2026-09-16 18:00:00
+123,SKU-0123,Bàn chải điện sóng âm (Bản Lite),Chăm sóc cá nhân,431000.0,626000.0,True,2026-03-29 18:00:00
+124,SKU-0124,Bàn chải điện sóng âm (Bản 2026),Chăm sóc cá nhân,535000.0,747000.0,True,2026-01-10 18:00:00
+125,SKU-0125,Máy tăm nước cầm tay (Bản Tiêu Chuẩn),Chăm sóc cá nhân,295000.0,445000.0,True,2026-06-27 18:00:00
+126,SKU-0126,Máy tăm nước cầm tay (Bản Pro),Chăm sóc cá nhân,769000.0,1128000.0,True,2026-02-28 18:00:00
+127,SKU-0127,Máy tăm nước cầm tay (Bản Lite),Chăm sóc cá nhân,113000.0,175000.0,True,2025-12-04 18:00:00
+128,SKU-0128,Máy tăm nước cầm tay (Bản 2026),Chăm sóc cá nhân,160000.0,246000.0,True,2025-12-09 18:00:00
+129,SKU-0129,Sữa rửa mặt dịu nhẹ 150ml (Bản Tiêu Chuẩn),Chăm sóc cá nhân,433000.0,595000.0,True,2025-12-25 18:00:00
+130,SKU-0130,Sữa rửa mặt dịu nhẹ 150ml (Bản Pro),Chăm sóc cá nhân,458000.0,660000.0,True,2026-04-14 18:00:00
+131,SKU-0131,Sữa rửa mặt dịu nhẹ 150ml (Bản Lite),Chăm sóc cá nhân,542000.0,841000.0,True,2026-09-07 18:00:00
+132,SKU-0132,Sữa rửa mặt dịu nhẹ 150ml (Bản 2026),Chăm sóc cá nhân,239000.0,367000.0,True,2026-06-29 18:00:00
+133,SKU-0133,Kem chống nắng phổ rộng 50ml (Bản Tiêu Chuẩn),Chăm sóc cá nhân,719000.0,1046000.0,True,2026-02-14 18:00:00
+134,SKU-0134,Kem chống nắng phổ rộng 50ml (Bản Pro),Chăm sóc cá nhân,505000.0,833000.0,True,2026-09-11 18:00:00
+135,SKU-0135,Kem chống nắng phổ rộng 50ml (Bản Lite),Chăm sóc cá nhân,849000.0,1394000.0,True,2025-12-12 18:00:00
+136,SKU-0136,Kem chống nắng phổ rộng 50ml (Bản 2026),Chăm sóc cá nhân,841000.0,1259000.0,True,2026-05-25 18:00:00
+137,SKU-0137,Nước tẩy trang làm sạch sâu (Bản Tiêu Chuẩn),Chăm sóc cá nhân,464000.0,755000.0,True,2026-07-17 18:00:00
+138,SKU-0138,Nước tẩy trang làm sạch sâu (Bản Pro),Chăm sóc cá nhân,467000.0,716000.0,True,2026-07-21 18:00:00
+139,SKU-0139,Nước tẩy trang làm sạch sâu (Bản Lite),Chăm sóc cá nhân,179000.0,263000.0,True,2026-06-06 18:00:00
+140,SKU-0140,Nước tẩy trang làm sạch sâu (Bản 2026),Chăm sóc cá nhân,193000.0,294000.0,True,2026-06-23 18:00:00
+141,SKU-0141,Máy sấy tóc ion âm (Bản Tiêu Chuẩn),Chăm sóc cá nhân,242000.0,382000.0,True,2026-03-01 18:00:00
+142,SKU-0142,Máy sấy tóc ion âm (Bản Pro),Chăm sóc cá nhân,643000.0,947000.0,True,2026-06-03 18:00:00
+143,SKU-0143,Máy sấy tóc ion âm (Bản Lite),Chăm sóc cá nhân,508000.0,823000.0,True,2026-05-03 18:00:00
+144,SKU-0144,Máy sấy tóc ion âm (Bản 2026),Chăm sóc cá nhân,407000.0,644000.0,True,2025-11-04 18:00:00
+145,SKU-0145,Xịt khoáng cấp ẩm (Bản Tiêu Chuẩn),Chăm sóc cá nhân,188000.0,291000.0,True,2025-11-02 18:00:00
+146,SKU-0146,Xịt khoáng cấp ẩm (Bản Pro),Chăm sóc cá nhân,860000.0,1325000.0,True,2026-01-08 18:00:00
+147,SKU-0147,Xịt khoáng cấp ẩm (Bản Lite),Chăm sóc cá nhân,628000.0,948000.0,True,2026-05-30 18:00:00
+148,SKU-0148,Xịt khoáng cấp ẩm (Bản 2026),Chăm sóc cá nhân,493000.0,739000.0,True,2026-01-28 18:00:00
+149,SKU-0149,Dầu gội thảo dược phục hồi (Bản Tiêu Chuẩn),Chăm sóc cá nhân,373000.0,596000.0,True,2026-02-04 18:00:00
+150,SKU-0150,Dầu gội thảo dược phục hồi (Bản Pro),Chăm sóc cá nhân,240000.0,391000.0,True,2026-06-24 18:00:00
+151,SKU-0151,Dầu gội thảo dược phục hồi (Bản Lite),Chăm sóc cá nhân,489000.0,702000.0,True,2025-12-24 18:00:00
+152,SKU-0152,Dầu gội thảo dược phục hồi (Bản 2026),Chăm sóc cá nhân,422000.0,666000.0,True,2025-10-22 18:00:00
+153,SKU-0153,Sáp vuốt tóc giữ nếp (Bản Tiêu Chuẩn),Chăm sóc cá nhân,256000.0,398000.0,True,2026-08-03 18:00:00
+154,SKU-0154,Sáp vuốt tóc giữ nếp (Bản Pro),Chăm sóc cá nhân,472000.0,719000.0,True,2026-02-20 18:00:00
+155,SKU-0155,Sáp vuốt tóc giữ nếp (Bản Lite),Chăm sóc cá nhân,508000.0,748000.0,True,2025-11-01 18:00:00
+156,SKU-0156,Sáp vuốt tóc giữ nếp (Bản 2026),Chăm sóc cá nhân,109000.0,167000.0,True,2026-07-14 18:00:00
+157,SKU-0157,Bộ dụng cụ chăm sóc móng (Bản Tiêu Chuẩn),Chăm sóc cá nhân,704000.0,1081000.0,True,2026-08-12 18:00:00
+158,SKU-0158,Bộ dụng cụ chăm sóc móng (Bản Pro),Chăm sóc cá nhân,693000.0,1054000.0,True,2026-02-25 18:00:00
+159,SKU-0159,Bộ dụng cụ chăm sóc móng (Bản Lite),Chăm sóc cá nhân,103000.0,149000.0,True,2026-05-18 18:00:00
+160,SKU-0160,Bộ dụng cụ chăm sóc móng (Bản 2026),Chăm sóc cá nhân,250000.0,380000.0,True,2026-01-24 18:00:00
+161,SKU-0161,Sổ tay bìa da A5 (Bản Tiêu Chuẩn),Thiết bị văn phòng,780000.0,1074000.0,True,2026-03-17 18:00:00
+162,SKU-0162,Sổ tay bìa da A5 (Bản Pro),Thiết bị văn phòng,103000.0,162000.0,True,2025-10-23 18:00:00
+163,SKU-0163,Sổ tay bìa da A5 (Bản Lite),Thiết bị văn phòng,478000.0,724000.0,True,2026-06-16 18:00:00
+164,SKU-0164,Sổ tay bìa da A5 (Bản 2026),Thiết bị văn phòng,245000.0,364000.0,True,2026-05-23 18:00:00
+165,SKU-0165,Bút ký kim loại cao cấp (Bản Tiêu Chuẩn),Thiết bị văn phòng,259000.0,386000.0,True,2026-06-12 18:00:00
+166,SKU-0166,Bút ký kim loại cao cấp (Bản Pro),Thiết bị văn phòng,410000.0,570000.0,True,2026-08-20 18:00:00
+167,SKU-0167,Bút ký kim loại cao cấp (Bản Lite),Thiết bị văn phòng,111000.0,157000.0,True,2026-01-29 18:00:00
+168,SKU-0168,Bút ký kim loại cao cấp (Bản 2026),Thiết bị văn phòng,550000.0,783000.0,True,2025-11-18 18:00:00
+169,SKU-0169,Kệ đựng tài liệu 3 ngăn (Bản Tiêu Chuẩn),Thiết bị văn phòng,534000.0,879000.0,True,2026-06-24 18:00:00
+170,SKU-0170,Kệ đựng tài liệu 3 ngăn (Bản Pro),Thiết bị văn phòng,552000.0,828000.0,True,2026-07-28 18:00:00
+171,SKU-0171,Kệ đựng tài liệu 3 ngăn (Bản Lite),Thiết bị văn phòng,698000.0,1118000.0,True,2026-07-03 18:00:00
+172,SKU-0172,Kệ đựng tài liệu 3 ngăn (Bản 2026),Thiết bị văn phòng,330000.0,491000.0,True,2026-08-18 18:00:00
+173,SKU-0173,Bảng ghi chú từ tính để bàn (Bản Tiêu Chuẩn),Thiết bị văn phòng,87000.0,137000.0,True,2026-02-26 18:00:00
+174,SKU-0174,Bảng ghi chú từ tính để bàn (Bản Pro),Thiết bị văn phòng,612000.0,1009000.0,True,2026-03-09 18:00:00
+175,SKU-0175,Bảng ghi chú từ tính để bàn (Bản Lite),Thiết bị văn phòng,152000.0,241000.0,True,2026-05-12 18:00:00
+176,SKU-0176,Bảng ghi chú từ tính để bàn (Bản 2026),Thiết bị văn phòng,813000.0,1229000.0,True,2025-11-16 18:00:00
+177,SKU-0177,Đèn kẹp màn hình chống chói (Bản Tiêu Chuẩn),Thiết bị văn phòng,742000.0,1222000.0,True,2026-09-10 18:00:00
+178,SKU-0178,Đèn kẹp màn hình chống chói (Bản Pro),Thiết bị văn phòng,529000.0,790000.0,True,2026-08-23 18:00:00
+179,SKU-0179,Đèn kẹp màn hình chống chói (Bản Lite),Thiết bị văn phòng,379000.0,604000.0,True,2026-09-02 18:00:00
+180,SKU-0180,Đèn kẹp màn hình chống chói (Bản 2026),Thiết bị văn phòng,452000.0,664000.0,True,2026-01-04 18:00:00
+181,SKU-0181,Tấm lót chuột cỡ lớn (Bản Tiêu Chuẩn),Thiết bị văn phòng,724000.0,1118000.0,True,2026-02-15 18:00:00
+182,SKU-0182,Tấm lót chuột cỡ lớn (Bản Pro),Thiết bị văn phòng,886000.0,1229000.0,True,2026-07-10 18:00:00
+183,SKU-0183,Tấm lót chuột cỡ lớn (Bản Lite),Thiết bị văn phòng,348000.0,549000.0,True,2025-11-30 18:00:00
+184,SKU-0184,Tấm lót chuột cỡ lớn (Bản 2026),Thiết bị văn phòng,851000.0,1351000.0,True,2026-06-28 18:00:00
+185,SKU-0185,Hộp đựng bút đa năng (Bản Tiêu Chuẩn),Thiết bị văn phòng,455000.0,671000.0,True,2026-04-02 18:00:00
+186,SKU-0186,Hộp đựng bút đa năng (Bản Pro),Thiết bị văn phòng,225000.0,365000.0,True,2026-01-18 18:00:00
+187,SKU-0187,Hộp đựng bút đa năng (Bản Lite),Thiết bị văn phòng,295000.0,422000.0,True,2026-04-07 18:00:00
+188,SKU-0188,Hộp đựng bút đa năng (Bản 2026),Thiết bị văn phòng,737000.0,1148000.0,True,2026-01-31 18:00:00
+189,SKU-0189,Giá đỡ điện thoại xoay 360 (Bản Tiêu Chuẩn),Thiết bị văn phòng,806000.0,1207000.0,True,2026-05-20 18:00:00
+190,SKU-0190,Giá đỡ điện thoại xoay 360 (Bản Pro),Thiết bị văn phòng,855000.0,1221000.0,True,2026-04-24 18:00:00
+191,SKU-0191,Giá đỡ điện thoại xoay 360 (Bản Lite),Thiết bị văn phòng,785000.0,1164000.0,True,2026-02-04 18:00:00
+192,SKU-0192,Giá đỡ điện thoại xoay 360 (Bản 2026),Thiết bị văn phòng,796000.0,1136000.0,True,2026-05-05 18:00:00
+193,SKU-0193,Máy tính cầm tay văn phòng (Bản Tiêu Chuẩn),Thiết bị văn phòng,688000.0,936000.0,True,2026-07-13 18:00:00
+194,SKU-0194,Máy tính cầm tay văn phòng (Bản Pro),Thiết bị văn phòng,231000.0,348000.0,True,2026-09-09 18:00:00
+195,SKU-0195,Máy tính cầm tay văn phòng (Bản Lite),Thiết bị văn phòng,306000.0,494000.0,True,2025-12-08 18:00:00
+196,SKU-0196,Máy tính cầm tay văn phòng (Bản 2026),Thiết bị văn phòng,451000.0,705000.0,True,2026-04-18 18:00:00
+197,SKU-0197,Bộ kẹp giấy & ghim màu (Bản Tiêu Chuẩn),Thiết bị văn phòng,813000.0,1136000.0,True,2025-11-02 18:00:00
+198,SKU-0198,Bộ kẹp giấy & ghim màu (Bản Pro),Thiết bị văn phòng,392000.0,585000.0,True,2026-02-09 18:00:00
+199,SKU-0199,Bộ kẹp giấy & ghim màu (Bản Lite),Thiết bị văn phòng,769000.0,1106000.0,True,2026-07-19 18:00:00
+200,SKU-0200,Bộ kẹp giấy & ghim màu (Bản 2026),Thiết bị văn phòng,230000.0,352000.0,True,2026-03-10 18:00:00

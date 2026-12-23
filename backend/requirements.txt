@@ -1,0 +1,27 @@
+# FastAPI & Server
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+python-dotenv>=1.0.0
+
+# Database & Driver
+psycopg2-binary>=2.9.9
+sqlalchemy>=2.0.25
+
+# AI & LLM (Lightweight APIs - Không cài PyTorch/Local Model)
+groq>=0.5.0
+google-genai>=0.1.1
+
+# Multi-Agent & Orchestration
+langgraph>=0.2.0
+langchain-core>=0.3.0
+
+# Guardrails & SQL AST Analysis
+sqlglot>=23.0.0
+
+# Data Simulation & Testing
+faker>=24.0.0
+pandas>=2.2.0
+requests>=2.31.0
+pytest>=8.0.0
+pytest-cov>=4.1.0

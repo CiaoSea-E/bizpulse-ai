@@ -1,0 +1,180 @@
+import copy
+import json
+import re
+import time
+from groq import Groq
+from backend.app.core.config import (
+    GEMINI_API_KEY,
+    GEMINI_FALLBACK_MODEL,
+    GROQ_API_KEY,
+    GROQ_MODEL,
+    is_valid_key,
+)
+
+EXCLUDED_MODEL_KEYWORDS = (
+    "whisper",
+    "tts",
+    "guard",
+    "embed",
+    "vision",
+    "compound",
+    "allam",
+    "orpheus",
+)
+
+_CACHED_GROQ_MODELS: list[str] | None = None
+
+
+def extract_json(text: str) -> dict:
+    cleaned = text.strip()
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", cleaned, re.IGNORECASE)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end >= start:
+        cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
+def _prepare_messages(messages: list[dict], json_mode: bool) -> list[dict]:
+    msgs = copy.deepcopy(messages)
+    if not json_mode:
+        return msgs
+
+    has_system = False
+    for m in msgs:
+        if m.get("role") == "system":
+            has_system = True
+            if "json" not in m.get("content", "").lower():
+                m["content"] = (m.get("content", "") + " Always respond in valid JSON.").strip()
+            break
+
+    if not has_system:
+        msgs.insert(0, {"role": "system", "content": "Always respond in valid JSON."})
+    return msgs
+
+
+def _is_chat_model(model_id: str) -> bool:
+    lower = model_id.lower()
+    return not any(kw in lower for kw in EXCLUDED_MODEL_KEYWORDS)
+
+
+def get_available_groq_models(client: Groq | None = None) -> list[str]:
+    global _CACHED_GROQ_MODELS
+    if _CACHED_GROQ_MODELS is not None:
+        return list(_CACHED_GROQ_MODELS)
+
+    discovered: list[str] = []
+    if is_valid_key(GROQ_API_KEY):
+        try:
+            groq_client = client or Groq(api_key=GROQ_API_KEY, timeout=25.0, max_retries=1)
+            models_resp = groq_client.models.list()
+            for item in getattr(models_resp, "data", []) or []:
+                mid = getattr(item, "id", "")
+                if mid and _is_chat_model(mid):
+                    discovered.append(mid)
+        except Exception:
+            discovered = []
+
+    ordered: list[str] = []
+    for preferred in (GROQ_MODEL, "openai/gpt-oss-20b"):
+        if preferred and preferred not in ordered:
+            if not discovered or preferred in discovered or preferred == GROQ_MODEL:
+                ordered.append(preferred)
+
+    for mid in discovered:
+        if mid not in ordered:
+            ordered.append(mid)
+
+    if not ordered and GROQ_MODEL:
+        ordered.append(GROQ_MODEL)
+
+    if discovered:
+        _CACHED_GROQ_MODELS = list(ordered)
+    return ordered
+
+
+def _is_retryable_status(exc: Exception) -> tuple[bool, bool]:
+    """Return (should_fallback, is_rate_limit)."""
+    status_code = getattr(exc, "status_code", None)
+    err_str = str(exc).lower()
+    is_429 = status_code == 429 or "429" in err_str or "rate" in err_str
+    is_503 = status_code == 503 or "503" in err_str or "unavailable" in err_str
+    is_404 = status_code == 404 or "404" in err_str or "not found" in err_str or "decommissioned" in err_str
+    return (is_429 or is_503 or is_404, is_429)
+
+
+def call_llm(
+    messages: list[dict],
+    temperature: float = 0.0,
+    json_mode: bool = False,
+) -> tuple[str, str]:
+    prepared = _prepare_messages(messages, json_mode)
+    kwargs: dict = {"temperature": temperature}
+    if json_mode:
+        kwargs["response_format"] = {"type": "json_object"}
+
+    last_err: Exception | None = None
+    saw_429 = False
+    all_429 = True
+    tried_groq = False
+
+    if is_valid_key(GROQ_API_KEY):
+        client = Groq(api_key=GROQ_API_KEY, timeout=25.0, max_retries=1)
+        models = get_available_groq_models(client)
+        for idx, model_name in enumerate(models):
+            tried_groq = True
+            try:
+                resp = client.chat.completions.create(
+                    model=model_name,
+                    messages=prepared,
+                    **kwargs,
+                )
+                return (resp.choices[0].message.content or "", f"groq:{model_name}")
+            except Exception as exc:
+                last_err = exc
+                should_fallback, is_429 = _is_retryable_status(exc)
+                if is_429:
+                    saw_429 = True
+                else:
+                    all_429 = False
+                if should_fallback and idx < len(models) - 1:
+                    time.sleep(1.5)
+                    continue
+                if not should_fallback:
+                    break
+    else:
+        all_429 = False
+
+    if is_valid_key(GEMINI_API_KEY):
+        from google import genai
+        from google.genai import types
+
+        gclient = genai.Client(api_key=GEMINI_API_KEY)
+        system_parts = [m["content"] for m in prepared if m.get("role") == "system"]
+        user_parts = [
+            f"{m.get('role', 'user').upper()}: {m.get('content', '')}"
+            for m in prepared
+            if m.get("role") != "system"
+        ]
+        prompt = "\n\n".join(user_parts)
+        config_args: dict = {"temperature": temperature}
+        if system_parts:
+            config_args["system_instruction"] = "\n".join(system_parts)
+        if json_mode:
+            config_args["response_mime_type"] = "application/json"
+
+        gresp = gclient.models.generate_content(
+            model=GEMINI_FALLBACK_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(**config_args),
+        )
+        return (gresp.text or "", f"gemini:{GEMINI_FALLBACK_MODEL}")
+
+    if tried_groq and saw_429 and all_429:
+        raise RuntimeError(
+            "Groq API đang tạm chạm giới hạn tốc độ (429). Vui lòng đợi 5-10 giây rồi thử lại."
+        ) from last_err
+
+    raise RuntimeError(f"LLM call failed: {last_err}") from last_err

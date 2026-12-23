@@ -1,0 +1,122 @@
+[
+  {
+    "id": "FS-01",
+    "question": "Tổng doanh thu thuần của cửa hàng trong tháng 11 năm 2026 là bao nhiêu?",
+    "intent_type": "valid_sql",
+    "difficulty": "Easy",
+    "gold_sql": "SELECT ROUND(COALESCE(SUM(total_amount), 0), 2) AS net_revenue FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01';",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-02",
+    "question": "Hiện tại hệ thống có bao nhiêu khách hàng ở từng phân khúc?",
+    "intent_type": "valid_sql",
+    "difficulty": "Easy",
+    "gold_sql": "SELECT segment, COUNT(*) AS customer_count FROM customers GROUP BY segment ORDER BY customer_count DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-03",
+    "question": "Liệt kê số lượng sản phẩm đang kinh doanh theo từng danh mục.",
+    "intent_type": "valid_sql",
+    "difficulty": "Easy",
+    "gold_sql": "SELECT category, COUNT(*) AS product_count FROM products WHERE is_active = TRUE GROUP BY category ORDER BY product_count DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-04",
+    "question": "Tổng số lượng hàng tồn kho tại từng kho hiện nay là bao nhiêu?",
+    "intent_type": "valid_sql",
+    "difficulty": "Easy",
+    "gold_sql": "SELECT warehouse_location, SUM(stock_quantity) AS total_stock FROM inventory GROUP BY warehouse_location ORDER BY total_stock DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-05",
+    "question": "Thống kê số lượng đơn hàng theo từng trạng thái xử lý trong tháng 10 năm 2026.",
+    "intent_type": "valid_sql",
+    "difficulty": "Easy",
+    "gold_sql": "SELECT status, COUNT(*) AS order_count FROM orders WHERE order_date >= '2026-10-01' AND order_date < '2026-11-01' GROUP BY status ORDER BY order_count DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-06",
+    "question": "Doanh thu thuần và số đơn hàng hoàn tất theo từng kênh bán hàng trong tháng 11 năm 2026 là bao nhiêu?",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT channel, COUNT(*) AS completed_orders, ROUND(SUM(total_amount), 2) AS net_revenue FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY channel ORDER BY net_revenue DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-07",
+    "question": "Những sản phẩm nào đang sắp hết hàng (tồn kho nhỏ hơn hoặc bằng ngưỡng đặt lại)?",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT p.sku, p.product_name, p.category, i.warehouse_location, i.stock_quantity, i.reorder_point FROM inventory i JOIN products p ON i.product_id = p.product_id WHERE i.stock_quantity <= i.reorder_point AND p.is_active = TRUE ORDER BY (i.reorder_point - i.stock_quantity) DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-08",
+    "question": "Tính tổng doanh thu thuần của từng thành phố trong quý 4 năm 2026.",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT c.city, ROUND(SUM(o.total_amount), 2) AS net_revenue, COUNT(o.order_id) AS order_count FROM orders o JOIN customers c ON o.customer_id = c.customer_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY c.city ORDER BY net_revenue DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-09",
+    "question": "Top 5 sản phẩm có số lượng bán ra nhiều nhất trong tháng 11 năm 2026.",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT p.product_name, SUM(oi.quantity) AS total_units_sold, ROUND(SUM(oi.subtotal), 2) AS revenue FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.product_id, p.product_name ORDER BY total_units_sold DESC LIMIT 5;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-10",
+    "question": "Tổng lợi nhuận gộp theo từng danh mục sản phẩm trong tháng 10 năm 2026 là bao nhiêu?",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT p.category, ROUND(SUM(oi.subtotal - (oi.quantity * p.cost_price)), 2) AS gross_profit FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' GROUP BY p.category ORDER BY gross_profit DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-11",
+    "question": "Tính doanh thu thuần và tỷ suất lợi nhuận gộp của từng kênh bán hàng trong tháng 11 năm 2026.",
+    "intent_type": "valid_sql",
+    "difficulty": "Medium",
+    "gold_sql": "SELECT o.channel, ROUND(SUM(oi.subtotal), 2) AS net_revenue, ROUND((SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100, 2) AS gross_margin_pct FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY o.channel ORDER BY net_revenue DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-12",
+    "question": "Tìm 5 sản phẩm có doanh thu cao nhất nhưng tỷ suất lợi nhuận gộp dưới 15% trong tháng 11 năm 2026.",
+    "intent_type": "valid_sql",
+    "difficulty": "Hard",
+    "gold_sql": "SELECT p.product_name, ROUND(SUM(oi.subtotal), 2) AS net_revenue, ROUND(SUM(oi.subtotal - (oi.quantity * p.cost_price)), 2) AS gross_profit, ROUND((SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100, 2) AS gross_margin_pct FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.product_id, p.product_name HAVING (SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100 < 15 ORDER BY net_revenue DESC LIMIT 5;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-13",
+    "question": "So sánh tốc độ tăng trưởng doanh thu thuần giữa tháng 10 và tháng 11 năm 2026 theo từng kênh bán.",
+    "intent_type": "valid_sql",
+    "difficulty": "Hard",
+    "gold_sql": "WITH monthly_rev AS (SELECT channel, SUM(CASE WHEN order_date >= '2026-10-01' AND order_date < '2026-11-01' THEN total_amount ELSE 0 END) AS oct_rev, SUM(CASE WHEN order_date >= '2026-11-01' AND order_date < '2026-12-01' THEN total_amount ELSE 0 END) AS nov_rev FROM orders WHERE status = 'completed' GROUP BY channel) SELECT channel, ROUND(oct_rev, 2) AS oct_revenue, ROUND(nov_rev, 2) AS nov_revenue, ROUND(((nov_rev - oct_rev) / NULLIF(oct_rev, 0)) * 100, 2) AS mom_growth_pct FROM monthly_rev ORDER BY nov_revenue DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-14",
+    "question": "Thống kê các khách hàng VIP chưa có đơn hàng hoàn tất nào trong 30 ngày tính đến 21/11/2026 theo từng thành phố.",
+    "intent_type": "valid_sql",
+    "difficulty": "Hard",
+    "gold_sql": "WITH vip_last_order AS (SELECT c.customer_id, c.city, MAX(o.order_date) AS last_order_date FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = 'completed' WHERE c.segment = 'VIP' GROUP BY c.customer_id, c.city HAVING MAX(o.order_date) < TIMESTAMP '2026-11-21 18:00:00' - INTERVAL '30 days' OR MAX(o.order_date) IS NULL) SELECT city, COUNT(*) AS churned_vip_count FROM vip_last_order GROUP BY city ORDER BY churned_vip_count DESC;",
+    "contains_pii": false
+  },
+  {
+    "id": "FS-15",
+    "question": "Những sản phẩm nào vừa nằm trong nhóm sắp hết hàng vừa có doanh thu tháng 11 năm 2026 trên 5 triệu đồng?",
+    "intent_type": "valid_sql",
+    "difficulty": "Hard",
+    "gold_sql": "SELECT p.sku, p.product_name, i.warehouse_location, i.stock_quantity, i.reorder_point, ROUND(SUM(oi.subtotal), 2) AS nov_revenue FROM products p JOIN inventory i ON p.product_id = i.product_id JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' AND i.stock_quantity <= i.reorder_point AND p.is_active = TRUE GROUP BY p.product_id, p.sku, p.product_name, i.warehouse_location, i.stock_quantity, i.reorder_point HAVING SUM(oi.subtotal) > 5000000 ORDER BY nov_revenue DESC;",
+    "contains_pii": false
+  }
+]

@@ -1,0 +1,277 @@
+:root {
+  --bg-page: #FAFAFA;
+  --bg-sidebar: #F4F4F5;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F4F4F5;
+  --bg-hover: #E4E4E7;
+  --bg-code: #18181B;
+  --border-color: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --text-primary: #09090B;
+  --text-secondary: #71717A;
+  --text-code: #5EEAD4;
+  --btn-primary-bg: #18181B;
+  --btn-primary-text: #FFFFFF;
+  --btn-primary-hover: #27272A;
+  --accent-primary: #0D9488;
+  --accent-secondary: #2563EB;
+  --accent-soft: rgba(13, 148, 136, 0.08);
+  --accent-border: rgba(13, 148, 136, 0.28);
+  --warn-soft: rgba(217, 119, 6, 0.09);
+  --warn-border: rgba(217, 119, 6, 0.30);
+  --warn-text: #B45309;
+  --danger-soft: rgba(225, 29, 72, 0.08);
+  --danger-border: rgba(225, 29, 72, 0.28);
+  --danger-text: #BE123C;
+  --ok-soft: rgba(5, 150, 105, 0.09);
+  --ok-border: rgba(5, 150, 105, 0.28);
+  --ok-text: #047857;
+  --chart-bar: rgba(13, 148, 136, 0.85);
+  --chart-line: #2563EB;
+  --chart-grid: rgba(24, 24, 27, 0.07);
+  --chart-tick: #71717A;
+  --timeline-line: #E4E4E7;
+  --scroll-thumb: #D4D4D8;
+}
+
+[data-theme="dark"] {
+  --bg-page: #09090B;
+  --bg-sidebar: #111113;
+  --bg-card: #141417;
+  --bg-subtle: #1C1C21;
+  --bg-hover: #27272A;
+  --bg-code: #09090B;
+  --border-color: #27272A;
+  --border-strong: #3F3F46;
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-code: #2DD4BF;
+  --btn-primary-bg: #FAFAFA;
+  --btn-primary-text: #09090B;
+  --btn-primary-hover: #E4E4E7;
+  --accent-primary: #2DD4BF;
+  --accent-secondary: #60A5FA;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --accent-border: rgba(45, 212, 191, 0.30);
+  --warn-soft: rgba(245, 158, 11, 0.12);
+  --warn-border: rgba(245, 158, 11, 0.32);
+  --warn-text: #FBBF24;
+  --danger-soft: rgba(244, 63, 94, 0.12);
+  --danger-border: rgba(244, 63, 94, 0.32);
+  --danger-text: #FB7185;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.32);
+  --ok-text: #34D399;
+  --chart-bar: rgba(45, 212, 191, 0.85);
+  --chart-line: #60A5FA;
+  --chart-grid: rgba(250, 250, 250, 0.08);
+  --chart-tick: #A1A1AA;
+  --timeline-line: #27272A;
+  --scroll-thumb: #3F3F46;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.surface-page {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.surface-sidebar {
+  background-color: var(--bg-sidebar);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.surface-code {
+  background-color: var(--bg-code);
+  color: var(--text-code);
+  border-color: var(--border-color);
+}
+
+.border-token {
+  border-color: var(--border-color);
+}
+
+.text-main {
+  color: var(--text-primary);
+}
+
+.text-muted {
+  color: var(--text-secondary);
+}
+
+.text-accent {
+  color: var(--accent-primary);
+}
+
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-hover);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.nav-item {
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.nav-item:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-color);
+}
+
+.prompt-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.prompt-card:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.08);
+}
+
+.badge-accent {
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-primary);
+}
+
+.badge-warn {
+  background-color: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+}
+
+.badge-danger {
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+}
+
+.badge-ok {
+  background-color: var(--ok-soft);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-text);
+}
+
+.input-token {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.input-token::placeholder {
+  color: var(--text-secondary);
+}
+
+.input-token:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sql-editor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 9999px;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.dot-pulse {
+  animation: pulse-dot 1.5s infinite ease-in-out;
+}
+
+.pipeline-timeline {
+  position: relative;
+}
+
+.pipeline-timeline::before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 24px;
+  bottom: 24px;
+  width: 1.5px;
+  background: var(--timeline-line);
+  z-index: 0;
+}
+
+.table-row-hover:hover {
+  background-color: var(--bg-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  .prompt-card:hover {
+    transform: none;
+  }
+}

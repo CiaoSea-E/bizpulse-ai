@@ -1,0 +1,6 @@
+﻿glossary_id,term,definition,sql_formula,updated_by,updated_at
+1,Doanh thu thuần (Net Revenue),"Tổng giá trị thực nhận từ các đơn hàng đã hoàn tất sau khi trừ chiết khấu, không tính đơn hủy hoặc hoàn trả.",SUM(orders.total_amount) WHERE orders.status = 'completed',admin,2026-12-03 14:13:56.402814
+2,Lợi nhuận gộp (Gross Profit),Phần chênh lệch giữa doanh thu thực tế của từng dòng sản phẩm và tổng giá vốn hàng bán tương ứng.,SUM(order_items.subtotal - (order_items.quantity * products.cost_price)) WHERE orders.status = 'completed',admin,2026-12-03 14:13:56.402814
+3,Tỷ suất lợi nhuận gộp (Gross Margin %),Tỷ lệ phần trăm lợi nhuận gộp trên doanh thu thực tế của sản phẩm.,"ROUND((SUM(order_items.subtotal - order_items.quantity * products.cost_price) / NULLIF(SUM(order_items.subtotal), 0)) * 100, 2)",admin,2026-12-03 14:13:56.402814
+4,Sản phẩm sắp hết hàng (Low Stock),Các sản phẩm đang kinh doanh có số lượng tồn kho hiện tại nhỏ hơn hoặc bằng ngưỡng đặt hàng lại.,inventory.stock_quantity <= inventory.reorder_point AND products.is_active = TRUE,admin,2026-12-03 14:13:56.402814
+5,Khách hàng VIP rời bỏ (Churned VIP),Khách hàng thuộc phân khúc VIP nhưng không có đơn hàng hoàn tất nào trong 30 ngày gần nhất.,customers.segment = 'VIP' AND MAX(orders.order_date) < NOW() - INTERVAL '30 days',admin,2026-12-03 14:13:56.402814

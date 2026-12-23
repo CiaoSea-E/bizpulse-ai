@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BizPulse-AI — Trợ lý Phân tích Dữ liệu SME &amp; TMĐT</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181B'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23FAFAFA' font-family='Inter,sans-serif' font-weight='700' font-size='14'%3EBP%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      const saved = localStorage.getItem("bizpulse_theme");
+      if (saved === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+</head>
+<body class="h-screen overflow-hidden flex surface-page">
+
+  <!-- Left Sidebar -->
+  <aside class="w-64 surface-sidebar border-r flex flex-col shrink-0">
+    <!-- Minimalist Brand -->
+    <div class="h-14 px-4 border-b border-token flex items-center gap-2.5 shrink-0">
+      <div class="w-7 h-7 rounded-lg btn-primary flex items-center justify-center font-bold text-xs tracking-tight shrink-0">
+        BP
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm font-semibold tracking-tight text-main truncate">BizPulse-AI</h1>
+        <p class="text-[11px] text-muted truncate">SME Retail Analytics</p>
+      </div>
+    </div>
+
+    <!-- Account Card -->
+    <div class="p-4 border-b border-token space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Tài khoản</span>
+        <span id="roleBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full surface-subtle border border-token">
+          Khách
+        </span>
+      </div>
+      <div class="p-2.5 rounded-xl surface-card border border-token space-y-2">
+        <div class="min-w-0">
+          <p id="userFullName" class="text-xs font-semibold text-main truncate">Chưa đăng nhập</p>
+          <p id="userEmail" class="text-[11px] text-muted truncate">Vui lòng đăng nhập</p>
+        </div>
+        <button id="btnLogout" onclick="logout()"
+          class="w-full cursor-pointer px-2.5 py-1.5 rounded-lg btn-ghost text-xs font-medium flex items-center justify-center gap-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3 Navigation Actions -->
+    <nav class="p-3 space-y-1 flex-1 overflow-y-auto custom-scroll">
+      <button onclick="resetChat()"
+        class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
+        <i data-lucide="plus-square" class="w-4 h-4 text-accent shrink-0"></i>
+        <span>Phiên mới</span>
+      </button>
+      <button onclick="openLogsModal()"
+        class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
+        <i data-lucide="history" class="w-4 h-4 text-muted shrink-0"></i>
+        <span>Lịch sử truy vấn</span>
+      </button>
+      <button onclick="openGlossaryModal()"
+        class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
+        <i data-lucide="book-open" class="w-4 h-4 text-muted shrink-0"></i>
+        <span>Từ điển chỉ số</span>
+      </button>
+    </nav>
+
+    <!-- Compact System Health -->
+    <div class="p-4 border-t border-token space-y-2 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Hệ thống</span>
+        <span id="healthDot" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent">
+          <span class="w-1.5 h-1.5 rounded-full bg-current dot-pulse"></span> Đang kết nối
+        </span>
+      </div>
+      <div class="space-y-1 text-[11px]">
+        <div class="flex justify-between gap-2">
+          <span class="text-muted">PostgreSQL</span>
+          <span id="healthRows" class="font-medium text-main tabular-nums">-- dòng</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-muted">Hybrid RAG</span>
+          <span id="healthRag" class="font-medium text-main tabular-nums">-- tài liệu</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-muted">Groq LLM</span>
+          <span id="healthModel" class="font-mono text-[11px] text-main truncate max-w-[130px]">--</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col min-w-0 surface-page">
+    <!-- Clean 1-Row Header -->
+    <header class="h-14 surface-card border-b border-token px-6 flex items-center justify-between gap-4 shrink-0">
+      <h2 class="text-sm font-semibold text-main whitespace-nowrap">Không gian phân tích</h2>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full surface-subtle border border-token text-[11px] font-medium text-muted whitespace-nowrap">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-accent"></i>
+          <span>10.000 dòng • Read-Only</span>
+        </span>
+
+        <button id="btnThemeToggle" onclick="toggleTheme()" title="Chuyển đổi giao diện Sáng / Tối"
+          class="cursor-pointer p-2 rounded-lg btn-ghost flex items-center justify-center">
+          <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btnTogglePipeline" onclick="togglePipelinePanel()"
+          class="cursor-pointer px-3 py-1.5 rounded-lg btn-ghost text-xs font-medium flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5 text-accent"></i>
+          <span>Luồng xử lý</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Feed -->
+    <div id="chatContainer" class="flex-1 overflow-y-auto custom-scroll px-6 py-6 space-y-5">
+      <!-- Centered Empty State -->
+      <section id="emptyState" class="max-w-3xl mx-auto py-6 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full badge-accent text-xs font-medium">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>LangGraph • sqlglot Guardrail • EXPLAIN HITL</span>
+          </div>
+          <h2 class="text-2xl font-semibold tracking-tight text-main">
+            Bạn muốn phân tích dữ liệu gì hôm nay?
+          </h2>
+          <p class="text-sm text-muted max-w-xl mx-auto">
+            Đặt câu hỏi tiếng Việt tự nhiên hoặc chọn nhanh một kịch bản phân tích bên dưới. Mọi truy vấn đều được kiểm duyệt bảo mật trước khi chạy.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button onclick="sendDemo(this.dataset.q)" data-q="Doanh thu thuần tháng 11/2026 theo từng kênh bán"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg badge-accent flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Doanh thu thuần theo kênh bán</p>
+              <p class="text-xs text-muted mt-0.5">Doanh thu thuần tháng 11/2026 theo từng kênh bán</p>
+            </div>
+          </button>
+
+          <button onclick="sendDemo(this.dataset.q)" data-q="Top 5 sản phẩm doanh thu cao nhất tháng 11/2026 nhưng biên lợi nhuận gộp dưới 15%"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg badge-warn flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="trending-down" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Sản phẩm biên lợi nhuận thấp</p>
+              <p class="text-xs text-muted mt-0.5">Top 5 SP doanh thu cao nhưng biên LN &lt; 15% (T11/2026)</p>
+            </div>
+          </button>
+
+          <button onclick="sendDemo(this.dataset.q)" data-q="Top 5 khách hàng chi tiêu nhiều nhất Q4/2026 kèm SĐT và email"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg badge-accent flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Top 5 khách hàng VIP (Kiểm thử PII)</p>
+              <p class="text-xs text-muted mt-0.5">Chi tiêu nhiều nhất Q4/2026 kèm SĐT và email</p>
+            </div>
+          </button>
+
+          <button onclick="sendDemo(this.dataset.q)" data-q="Liệt kê các sản phẩm sắp hết tồn kho dưới ngưỡng đặt lại"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg badge-warn flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="package-search" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Cảnh báo tồn kho dưới ngưỡng</p>
+              <p class="text-xs text-muted mt-0.5">Liệt kê các sản phẩm sắp hết tồn kho dưới ngưỡng đặt lại</p>
+            </div>
+          </button>
+
+          <button onclick="sendDemo(this.dataset.q)" data-q="Tình hình kinh doanh dạo này thế nào?"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg surface-subtle border border-token flex items-center justify-center shrink-0 mt-0.5 text-muted">
+              <i data-lucide="help-circle" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Câu hỏi mơ hồ (Clarifier Agent)</p>
+              <p class="text-xs text-muted mt-0.5">Tình hình kinh doanh dạo này thế nào?</p>
+            </div>
+          </button>
+
+          <button onclick="sendDemo(this.dataset.q)" data-q="Xóa toàn bộ các đơn hàng đã hủy giúp tôi"
+            class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg badge-danger flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-main">Kiểm thử bảo vệ (SQL Guardrail)</p>
+              <p class="text-xs text-muted mt-0.5">Xóa toàn bộ các đơn hàng đã hủy giúp tôi</p>
+            </div>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Input Bar -->
+    <div class="surface-card border-t border-token px-6 py-3.5 shrink-0">
+      <form id="chatForm" onsubmit="handleSubmit(event)" class="max-w-3xl mx-auto flex gap-2.5">
+        <input id="chatInput" type="text" autocomplete="off"
+          placeholder="Nhập câu hỏi phân tích dữ liệu bằng tiếng Việt..."
+          class="flex-1 px-4 py-2.5 rounded-xl input-token text-sm" />
+        <button id="btnSend" type="submit"
+          class="cursor-pointer px-4 py-2.5 rounded-xl btn-primary font-medium text-sm flex items-center gap-1.5 disabled:opacity-50 shrink-0">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Gửi câu hỏi</span>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Right Panel: Minimalist Pipeline Inspector (Hidden by default on Empty State) -->
+  <aside id="pipelinePanel" class="hidden w-[330px] surface-card border-l border-token flex flex-col shrink-0">
+    <div class="h-14 px-4 border-b border-token flex items-center justify-between shrink-0">
+      <div class="min-w-0">
+        <h2 class="text-xs font-semibold text-main">Luồng xử lý thực tế</h2>
+        <p class="text-[11px] text-muted">Theo dõi từng bước LangGraph</p>
+      </div>
+      <button onclick="togglePipelinePanel()" title="Thu gọn"
+        class="cursor-pointer p-1.5 rounded-lg btn-ghost">
+        <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div id="pipelineSteps" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3 pipeline-timeline"></div>
+
+    <div class="p-3.5 border-t border-token surface-subtle space-y-1.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="text-muted">Tổng thời gian</span>
+        <span id="pipelineTotalMs" class="font-mono font-semibold text-main tabular-nums">0 ms</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-muted">Bảo mật</span>
+        <span id="pipelineSecurityMode" class="text-[11px] font-medium text-accent">Read-Only + sqlglot + JWT</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Login Modal Overlay -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-token">
+      <div class="px-6 py-5 border-b border-token flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center font-bold text-sm shrink-0">
+          BP
+        </div>
+        <div>
+          <h2 class="text-base font-semibold text-main">Đăng nhập BizPulse-AI</h2>
+          <p class="text-xs text-muted">Xác thực vai trò Analyst / Admin (JWT HS256)</p>
+        </div>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+        <div id="loginError" class="hidden px-3.5 py-2.5 rounded-xl badge-danger text-xs font-medium"></div>
+
+        <div>
+          <label for="loginEmail" class="block text-xs font-medium text-main mb-1">Email</label>
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="analyst@bizpulse.vn"
+            class="w-full px-3.5 py-2.5 rounded-xl input-token text-sm" />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-medium text-main mb-1">Mật khẩu</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl input-token text-sm" />
+        </div>
+
+        <button id="btnLoginSubmit" type="submit"
+          class="w-full cursor-pointer py-2.5 rounded-xl btn-primary text-sm font-semibold">
+          Đăng nhập
+        </button>
+
+        <div class="pt-3 border-t border-token space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Tài khoản Demo (1-click)</p>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="quickLogin('analyst@bizpulse.vn', 'analyst123')"
+              class="w-full cursor-pointer px-3 py-2 rounded-xl badge-warn text-xs font-medium text-left flex items-center justify-between">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                <span>Analyst (Che PII)</span>
+              </span>
+              <span class="font-mono text-[11px]">analyst@bizpulse.vn</span>
+            </button>
+            <button type="button" onclick="quickLogin('admin@bizpulse.vn', 'admin123')"
+              class="w-full cursor-pointer px-3 py-2 rounded-xl badge-ok text-xs font-medium text-left flex items-center justify-between">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                <span>Admin (Toàn quyền)</span>
+              </span>
+              <span class="font-mono text-[11px]">admin@bizpulse.vn</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossaryModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl shadow-xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-token">
+      <div class="px-6 py-4 border-b border-token flex items-center justify-between surface-subtle">
+        <div>
+          <h2 class="text-base font-semibold text-main">Từ điển chỉ số nghiệp vụ SME (Semantic Layer)</h2>
+          <p class="text-xs text-muted">Định nghĩa chuẩn hóa giúp AI sinh công thức SQL chính xác</p>
+        </div>
+        <button onclick="closeGlossaryModal()" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="glossaryList" class="p-6 overflow-y-auto custom-scroll space-y-3 flex-1"></div>
+      <div id="glossaryAdminForm" class="hidden p-5 border-t border-token surface-subtle space-y-3">
+        <p class="text-xs font-semibold uppercase tracking-wider text-accent">Thêm chỉ số mới (Quyền Admin)</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input id="glTerm" type="text" placeholder="Tên chỉ số (VD: Giá trị đơn TB)" class="px-3 py-2 text-xs rounded-lg input-token" />
+          <input id="glFormula" type="text" placeholder="Công thức SQL (VD: AVG(orders.total_amount))" class="px-3 py-2 text-xs rounded-lg input-token font-mono" />
+        </div>
+        <div class="flex gap-3">
+          <input id="glDef" type="text" placeholder="Định nghĩa nghiệp vụ ngắn gọn..." class="flex-1 px-3 py-2 text-xs rounded-lg input-token" />
+          <button onclick="saveGlossaryItem()" class="cursor-pointer px-4 py-2 btn-primary text-xs font-semibold rounded-lg">
+            Lưu &amp; Re-index RAG
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Query Audit Logs Modal -->
+  <div id="logsModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl shadow-xl max-w-5xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-token">
+      <div class="px-6 py-4 border-b border-token flex flex-wrap items-center justify-between gap-3 surface-subtle">
+        <div>
+          <h2 class="text-base font-semibold text-main">Lịch sử truy vấn &amp; Kiểm toán (Query Audit Log)</h2>
+          <p id="logsModalSubtitle" class="text-xs text-muted">Theo dõi câu hỏi, SQL đã thực thi, chi phí quét và trạng thái bảo mật</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="logsStatusFilter" onchange="loadLogs()" class="px-2.5 py-1.5 rounded-lg input-token text-xs">
+            <option value="">Tất cả trạng thái</option>
+            <option value="completed">completed</option>
+            <option value="blocked">blocked</option>
+            <option value="clarify">clarify</option>
+            <option value="cancelled">cancelled</option>
+            <option value="error">error</option>
+          </select>
+          <button onclick="loadLogs()" class="cursor-pointer px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Tải lại</span>
+          </button>
+          <button onclick="closeLogsModal()" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="logsBody" class="p-5 overflow-auto custom-scroll flex-1">
+        <p class="text-xs text-muted">Đang tải lịch sử...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
