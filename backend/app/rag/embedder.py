@@ -1,4 +1,4 @@
-"""768-dim embedding generator: Gemini text-embedding-004 with deterministic hashing fallback."""
+"""768-dim embedding generator: Gemini embedding with deterministic hashing fallback."""
 
 import hashlib
 import logging
@@ -6,12 +6,11 @@ import math
 import re
 from functools import lru_cache
 
-from backend.app.core.config import GEMINI_API_KEY, is_valid_key
+from backend.app.core.config import GEMINI_API_KEY, GEMINI_EMBEDDING_MODEL, is_valid_key
 
 logger = logging.getLogger(__name__)
 
 VECTOR_DIM = 768
-EMBEDDING_MODEL = "text-embedding-004"
 
 _warned_fallback = False
 
@@ -50,9 +49,14 @@ def _gemini_embed(text: str) -> list[float] | None:
         return None
     try:
         from google import genai  # type: ignore
+        from google.genai import types  # type: ignore
 
         client = genai.Client(api_key=GEMINI_API_KEY)
-        resp = client.models.embed_content(model=EMBEDDING_MODEL, contents=text)
+        resp = client.models.embed_content(
+            model=GEMINI_EMBEDDING_MODEL,
+            contents=text,
+            config=types.EmbedContentConfig(output_dimensionality=VECTOR_DIM),
+        )
         values = list(resp.embeddings[0].values) if resp.embeddings else []
         if len(values) != VECTOR_DIM:
             raise ValueError(f"Expected {VECTOR_DIM} dims, got {len(values)}")
@@ -60,7 +64,7 @@ def _gemini_embed(text: str) -> list[float] | None:
     except Exception as exc:
         logger.warning(
             "Gemini embedding (%s) failed (%s); falling back to deterministic 768-dim feature hashing.",
-            EMBEDDING_MODEL,
+            GEMINI_EMBEDDING_MODEL,
             exc,
         )
         return None

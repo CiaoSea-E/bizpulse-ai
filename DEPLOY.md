@@ -8,7 +8,7 @@
    python database/seed_data.py
    python -m backend.app.rag.indexer
    ```
-   > **Lưu ý:** Khi khởi động ứng dụng lần đầu, `init_system_tables()` tự động tạo `users`, `query_logs`, `query_feedback`, chạy `REVOKE ALL ON TABLE users FROM bizpulse_readonly;` và seed 2 tài khoản demo (`analyst@bizpulse.vn` / `analyst123` và `admin@bizpulse.vn` / `admin123`).
+   > **Lưu ý:** Khi khởi động ứng dụng lần đầu, `init_system_tables()` tự động tạo `users`, `query_logs`, `query_feedback`, áp dụng `database/analyst_access.sql` (role Analyst và view che PII) và seed 2 tài khoản demo (`analyst@bizpulse.vn` / `analyst123` và `admin@bizpulse.vn` / `admin123`).
 
 ## 2. Cấu hình biến môi trường trên Render
 Render đọc cấu hình sẵn từ `render.yaml` (`uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`). Bạn cần khai báo các biến sau trên Render Dashboard:
@@ -21,6 +21,10 @@ Render đọc cấu hình sẵn từ `render.yaml` (`uvicorn backend.app.main:ap
 | `GROQ_MODEL` | Model ưu tiên (ví dụ `llama-3.3-70b-versatile` hoặc `openai/gpt-oss-120b`) |
 | `GEMINI_API_KEY` | (Tùy chọn) API key dự phòng cho Gemini |
 | `JWT_SECRET` | Chuỗi bí mật ký JWT HS256 (Render tự sinh nếu dùng `render.yaml`) |
+| `SEED_DEMO_ACCOUNTS` | Đặt `false` nếu dùng dữ liệu thật: 2 tài khoản demo có mật khẩu công khai |
+| `TRUSTED_PROXY_HOPS` | Số lớp proxy phía trước app. Mặc định `0`: mọi người dùng sau cùng một proxy chung giới hạn đăng nhập theo IP. Chỉ tăng khi đã kiểm tra header `X-Forwarded-For` thực tế |
+
+> `DATABASE_URL` phải dùng tài khoản có quyền `CREATEROLE` và sở hữu các bảng, vì app tạo role `bizpulse_analyst` khi khởi động.
 
 ## 3. Kiểm tra sau khi Deploy
 - Truy cập `https://<ten-app>.onrender.com/api/health` xác nhận `status: "ok"`, `db_connected: true`, `retail_rows: 10000`.

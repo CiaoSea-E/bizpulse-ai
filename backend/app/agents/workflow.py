@@ -1,5 +1,6 @@
 """LangGraph workflow orchestration for BizPulse-AI Phase A and Phase B."""
 
+import hashlib
 import time
 from typing import Any
 
@@ -8,6 +9,7 @@ from langgraph.graph import END, StateGraph
 from backend.app.agents.nodes import (
     analyze_results,
     classify_intent_node,
+    cost_block_message,
     generate_sql_node,
     repair_sql_node,
     retrieve_context_node,
@@ -22,10 +24,25 @@ from backend.app.agents.trace import (
     init_trace,
     set_step,
 )
-from backend.app.core.db import execute_readonly_query, insert_query_log
-from backend.app.core.state_store import delete_session, get_session, pop_approval, save_approval
+from backend.app.core.db import execute_readonly_query, insert_query_log, run_explain
+from backend.app.core.state_store import delete_session, get_approval, get_session, pop_approval, save_approval
 from backend.app.security.pii_masker import mask_rows
-from backend.app.security.sql_guard import validate_and_sanitize_sql
+from backend.app.security.sql_guard import reads_customer_pii, validate_and_sanitize_sql
+
+
+class ApprovalNotFoundError(LookupError):
+    """The approval does not exist, expired, was already used, or belongs to another user."""
+
+
+APPROVAL_NOT_FOUND_MSG = "Phiên duyệt không tồn tại, đã hết hạn hoặc đã được sử dụng. Vui lòng đặt lại câu hỏi."
+
+
+def _scoped_session_id(session_id: str, user_email: str) -> str:
+    """Bind a client-supplied session id to its owner so users cannot read or clear each other's history."""
+    if not session_id:
+        return ""
+    owner = hashlib.sha256(user_email.strip().lower().encode("utf-8")).hexdigest()[:12]
+    return f"{owner}:{session_id}"
 
 
 def _get_history_text(session_id: str) -> str:
@@ -44,8 +61,8 @@ def _get_history_text(session_id: str) -> str:
     return "\n".join(lines)
 
 
-def clear_session(session_id: str) -> None:
-    delete_session(session_id)
+def clear_session(session_id: str, user_email: str) -> None:
+    delete_session(_scoped_session_id(session_id, user_email))
 
 
 def _route_after_intent(state: AgentState) -> str:
@@ -257,6 +274,7 @@ def stream_phase_a(
     user_email: str = "",
 ):
     """Yield real-time ('step', step_dict) events and a final ('result', payload) event."""
+    session_id = _scoped_session_id(session_id, user_email)
     state: dict[str, Any] = {
         "session_id": session_id,
         "question": message,
@@ -289,6 +307,7 @@ def run_phase_a(
     role: str = "analyst",
     user_email: str = "",
 ) -> dict[str, Any]:
+    session_id = _scoped_session_id(session_id, user_email)
     final_state = PHASE_A_GRAPH.invoke(
         {
             "session_id": session_id,
@@ -308,21 +327,24 @@ def run_phase_b(
     approved: bool = True,
     user_email: str = "",
 ) -> dict[str, Any]:
-    pending = pop_approval(approval_id)
-    session_id = pending["session_id"] if pending else ""
-    effective_email = user_email or (pending.get("user_email", "") if pending else "")
-    question = pending["question"] if pending else "Truy vấn SQL tùy chỉnh"
-    est_rows = int(pending.get("estimated_rows", 0)) if pending else 0
-    est_bytes = int(pending.get("estimated_bytes", 0)) if pending else 0
-    trace = pending.get("trace", init_trace()) if pending else init_trace()
+    pending = get_approval(approval_id)
+    if pending is None or pending.get("user_email", "") != user_email:
+        raise ApprovalNotFoundError(APPROVAL_NOT_FOUND_MSG)
+    session_id = pending["session_id"]
+    question = pending["question"]
+    est_rows = int(pending.get("estimated_rows", 0))
+    est_bytes = int(pending.get("estimated_bytes", 0))
+    trace = pending.get("trace") or init_trace()
 
     if not approved:
+        if pop_approval(approval_id) is None:
+            raise ApprovalNotFoundError(APPROVAL_NOT_FOUND_MSG)
         set_step(trace, "hitl_gate", "skipped", 0, "Người dùng đã hủy")
         set_step(trace, "db_execute", "skipped", 0, "Đã hủy")
         set_step(trace, "pii_and_ai", "skipped", 0, "Đã hủy")
         total_ms = calc_total_ms(trace)
         log_id = insert_query_log(
-            user_email=effective_email, role=role, session_id=session_id, question=question,
+            user_email=user_email, role=role, session_id=session_id, question=question,
             generated_sql=sql, status="cancelled", estimated_rows=est_rows,
             estimated_bytes=est_bytes, duration_ms=total_ms,
         )
@@ -332,18 +354,43 @@ def run_phase_b(
     is_safe, sanitized_sql, reason = validate_and_sanitize_sql(sql)
     if not is_safe:
         insert_query_log(
-            user_email=effective_email, role=role, session_id=session_id, question=question,
+            user_email=user_email, role=role, session_id=session_id, question=question,
             generated_sql=sql, status="blocked", estimated_rows=est_rows,
             estimated_bytes=est_bytes, duration_ms=calc_total_ms(trace),
         )
         raise ValueError(reason)
 
+    # SQL có thể đã được người dùng sửa sau Phase A nên phải ước lượng lại chi phí.
+    plan = run_explain(sanitized_sql, role=role)
+    if not plan["ok"]:
+        raise ValueError(f"PostgreSQL EXPLAIN lỗi: {plan['error']}")
+    est_rows, est_bytes = plan["estimated_rows"], plan["estimated_bytes"]
+    cost_reason = cost_block_message(est_bytes, plan["total_cost"])
+    if cost_reason:
+        insert_query_log(
+            user_email=user_email, role=role, session_id=session_id, question=question,
+            generated_sql=sanitized_sql, status="blocked", estimated_rows=est_rows,
+            estimated_bytes=est_bytes, duration_ms=calc_total_ms(trace),
+        )
+        raise ValueError(cost_reason)
+
+    # Chỉ tiêu thụ phiên duyệt khi SQL đã hợp lệ, để người dùng sửa và duyệt lại được nếu bị chặn.
+    if pop_approval(approval_id) is None:
+        raise ApprovalNotFoundError(APPROVAL_NOT_FOUND_MSG)
+
     t0_db = time.perf_counter()
-    columns, rows = execute_readonly_query(sanitized_sql)
+    try:
+        columns, rows = execute_readonly_query(sanitized_sql, role=role)
+    except Exception:
+        save_approval(approval_id, pending)
+        raise
     set_step(trace, "db_execute", "done", int((time.perf_counter() - t0_db) * 1000), f"Trả về {len(rows)} dòng")
 
     t0_ai = time.perf_counter()
+    # Database đã che PII cho Analyst; mask_rows là lớp phòng thủ thứ hai theo tên cột.
     masked_rows, pii_masked = mask_rows(columns, rows, role)
+    if role.strip().lower() != "admin":
+        pii_masked = pii_masked or reads_customer_pii(sanitized_sql)
     if len(masked_rows) == 0:
         empty_msg = "Không tìm thấy dữ liệu nào khớp với yêu cầu trong cơ sở dữ liệu (sản phẩm hoặc điều kiện bạn tìm hiện không có trong hệ thống)."
         mode_lbl = "Che PII: BẬT (Analyst)" if role.strip().lower() != "admin" else "Chế độ Admin (Đầy đủ)"
@@ -351,7 +398,7 @@ def run_phase_b(
         save_turn(session_id, question, sql=sanitized_sql, summary=f"0 dòng: {empty_msg}")
         total_ms = calc_total_ms(trace)
         log_id = insert_query_log(
-            user_email=effective_email, role=role, session_id=session_id, question=question,
+            user_email=user_email, role=role, session_id=session_id, question=question,
             generated_sql=sanitized_sql, status="completed", estimated_rows=est_rows,
             estimated_bytes=est_bytes, row_count=0, duration_ms=total_ms, pii_masked=False,
         )
@@ -373,7 +420,7 @@ def run_phase_b(
     save_turn(session_id, question, sql=sanitized_sql, summary=f"Trả về {len(masked_rows)} dòng. {insights[0] if insights else ''}".strip())
     total_ms = calc_total_ms(trace)
     log_id = insert_query_log(
-        user_email=effective_email, role=role, session_id=session_id, question=question,
+        user_email=user_email, role=role, session_id=session_id, question=question,
         generated_sql=sanitized_sql, status="completed", estimated_rows=est_rows,
         estimated_bytes=est_bytes, row_count=len(masked_rows), duration_ms=total_ms, pii_masked=pii_masked,
     )

@@ -8,22 +8,30 @@
       "Easy": {
         "total": 15,
         "base_ok": 7,
-        "biz_ok": 9
+        "biz_ok": 9,
+        "base_ok_relaxed": 9,
+        "biz_ok_relaxed": 11
       },
       "Medium": {
         "total": 15,
         "base_ok": 1,
-        "biz_ok": 4
+        "biz_ok": 4,
+        "base_ok_relaxed": 3,
+        "biz_ok_relaxed": 13
       },
       "Hard": {
         "total": 12,
         "base_ok": 1,
-        "biz_ok": 6
+        "biz_ok": 6,
+        "base_ok_relaxed": 1,
+        "biz_ok_relaxed": 9
       },
       "Edge_Case": {
         "total": 2,
         "base_ok": 0,
-        "biz_ok": 0
+        "biz_ok": 0,
+        "base_ok_relaxed": 1,
+        "biz_ok_relaxed": 1
       }
     },
     "ambiguity_clarify": {
@@ -37,7 +45,9 @@
     "pii_masking": {
       "passed": 2,
       "total": 2
-    }
+    },
+    "baseline_ex_relaxed_passed": 14,
+    "bizpulse_ex_relaxed_passed": 34
   },
   "results": [
     {
@@ -54,7 +64,9 @@
       "bizpulse_sql": "SELECT ROUND(COALESCE(SUM(total_amount), 0), 2) AS net_revenue FROM orders WHERE status = 'completed' AND order_date >= '2026-10-01' AND order_date < '2026-11-01' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-02",
@@ -70,7 +82,9 @@
       "bizpulse_sql": "SELECT COUNT(*) AS completed_orders FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-03",
@@ -86,7 +100,9 @@
       "bizpulse_sql": "SELECT COUNT(*) AS order_count FROM orders WHERE channel = 'TikTok Shop' AND order_date >= '2026-10-01' AND order_date < '2027-01-01' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-04",
@@ -102,7 +118,9 @@
       "bizpulse_sql": "SELECT p.product_name, p.unit_price FROM products AS p ORDER BY p.unit_price DESC LIMIT 5",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-05",
@@ -118,7 +136,9 @@
       "bizpulse_sql": "SELECT COUNT(*) AS out_of_stock_products FROM (SELECT product_id FROM inventory GROUP BY product_id HAVING SUM(stock_quantity) = 0) AS sub LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-06",
@@ -134,7 +154,9 @@
       "bizpulse_sql": "SELECT ROUND(COALESCE(SUM(oi.quantity), 0), 2) AS total_quantity_sold FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id WHERE o.status = 'completed' LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-07",
@@ -150,7 +172,9 @@
       "bizpulse_sql": "SELECT COUNT(*) AS new_customers FROM customers WHERE created_at >= '2026-11-01' AND created_at < '2026-12-01' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-08",
@@ -166,7 +190,9 @@
       "bizpulse_sql": "SELECT TO_CHAR(order_date, 'YYYY-MM') AS month, COUNT(*) AS returned_orders FROM orders WHERE status = 'returned' AND order_date >= '2026-01-01' AND order_date < '2027-01-01' GROUP BY TO_CHAR(order_date, 'YYYY-MM') ORDER BY month LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-09",
@@ -182,7 +208,9 @@
       "bizpulse_sql": "SELECT channel, ROUND(SUM(discount_amount), 2) AS total_discount FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY channel ORDER BY total_discount DESC LIMIT 1",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-10",
@@ -198,7 +226,9 @@
       "bizpulse_sql": "SELECT ROUND(MAX(total_amount), 2) AS max_order_value FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-11",
@@ -214,7 +244,9 @@
       "bizpulse_sql": "SELECT warehouse_location, ROUND(CAST(AVG(stock_quantity) AS DECIMAL), 2) AS avg_stock_per_item FROM inventory GROUP BY warehouse_location ORDER BY avg_stock_per_item DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-12",
@@ -230,7 +262,9 @@
       "bizpulse_sql": "SELECT COUNT(*) AS vip_customer_count FROM customers WHERE segment = 'VIP' AND city = 'TP. Hồ Chí Minh' LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-13",
@@ -246,7 +280,9 @@
       "bizpulse_sql": "SELECT order_id, order_code, customer_id, order_date, channel, ROUND(total_amount, 2) AS total_amount FROM orders WHERE status = 'processing' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' ORDER BY order_date LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-14",
@@ -262,7 +298,9 @@
       "bizpulse_sql": "SELECT p.product_name, p.cost_price FROM products AS p WHERE p.category = 'Gia dụng thông minh' ORDER BY p.cost_price DESC LIMIT 1",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-15",
@@ -278,7 +316,9 @@
       "bizpulse_sql": "SELECT ROUND(CAST(AVG(oi.discount_rate) * 100 AS DECIMAL), 2) AS avg_discount_percent FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id WHERE o.status = 'completed' LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-16",
@@ -294,7 +334,9 @@
       "bizpulse_sql": "SELECT p.category, ROUND(COALESCE(SUM(oi.subtotal), 0), 2) AS net_revenue FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' GROUP BY p.category ORDER BY net_revenue DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-17",
@@ -310,7 +352,9 @@
       "bizpulse_sql": "SELECT p.category, SUM(oi.quantity) AS total_quantity_sold, ROUND(SUM(oi.subtotal), 2) AS net_revenue FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.category ORDER BY net_revenue DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-18",
@@ -326,7 +370,9 @@
       "bizpulse_sql": "SELECT c.segment, ROUND(COALESCE(SUM(o.total_amount), 0), 2) AS net_revenue FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id WHERE o.status = 'completed' AND o.channel = 'Shopee' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY c.segment ORDER BY net_revenue DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-19",
@@ -342,7 +388,9 @@
       "bizpulse_sql": "SELECT p.sku, p.product_name, p.category, i.stock_quantity, p.cost_price, ROUND(i.stock_quantity * p.cost_price, 2) AS inventory_value FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id WHERE i.warehouse_location = 'Kho TP.HCM' AND p.is_active = TRUE ORDER BY inventory_value DESC LIMIT 10",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-20",
@@ -358,7 +406,9 @@
       "bizpulse_sql": "SELECT ROUND(SUM(oi.subtotal - (oi.quantity * p.cost_price)), 2) AS gross_profit, ROUND((SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100, 2) AS gross_margin_pct FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-21",
@@ -374,7 +424,9 @@
       "bizpulse_sql": "SELECT p.product_name, ROUND(SUM(oi.subtotal - (oi.quantity * p.cost_price)), 2) AS gross_profit FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.product_id, p.product_name ORDER BY gross_profit DESC LIMIT 5",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-22",
@@ -390,7 +442,9 @@
       "bizpulse_sql": "SELECT DATE(order_date) AS order_day, ROUND(COALESCE(SUM(total_amount), 0), 2) AS net_revenue FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY DATE(order_date) ORDER BY order_day LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-23",
@@ -406,7 +460,9 @@
       "bizpulse_sql": "SELECT channel, ROUND((CAST(COUNT(CASE WHEN status = 'cancelled' THEN 1 END) AS DECIMAL) / NULLIF(COUNT(*), 0)) * 100, 2) AS cancellation_rate_percent FROM orders WHERE order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY channel ORDER BY cancellation_rate_percent DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-24",
@@ -422,7 +478,9 @@
       "bizpulse_sql": "SELECT p.category, COUNT(DISTINCT p.product_id) AS low_stock_product_count FROM products AS p JOIN inventory AS i ON p.product_id = i.product_id WHERE p.is_active = TRUE AND i.stock_quantity <= i.reorder_point GROUP BY p.category ORDER BY low_stock_product_count DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-25",
@@ -438,7 +496,9 @@
       "bizpulse_sql": "SELECT c.city, ROUND(CAST(AVG(o.total_amount) AS DECIMAL), 2) AS avg_order_value FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' GROUP BY c.city ORDER BY avg_order_value DESC LIMIT 1",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-26",
@@ -454,7 +514,9 @@
       "bizpulse_sql": "SELECT p.product_name, SUM(oi.quantity) AS total_units_sold, ROUND(SUM(oi.subtotal), 2) AS revenue FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.channel = 'TikTok Shop' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY p.product_id, p.product_name ORDER BY total_units_sold DESC LIMIT 5",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-27",
@@ -470,7 +532,9 @@
       "bizpulse_sql": "WITH total_month AS (SELECT ROUND(SUM(total_amount), 2) AS total_rev FROM orders WHERE status = 'completed' AND order_date >= '2026-11-01' AND order_date < '2026-12-01') SELECT o.channel, ROUND((SUM(o.total_amount) / NULLIF(t.total_rev, 0)) * 100, 2) AS revenue_pct FROM orders AS o CROSS JOIN total_month AS t WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY o.channel, t.total_rev ORDER BY revenue_pct DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-28",
@@ -486,7 +550,9 @@
       "bizpulse_sql": "SELECT o.channel, COUNT(*) AS completed_orders FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' AND c.city = 'Hà Nội' GROUP BY o.channel ORDER BY completed_orders DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-29",
@@ -502,7 +568,9 @@
       "bizpulse_sql": "SELECT p.product_id, p.sku, p.product_name, ROUND(SUM(oi.discount_rate) / NULLIF(COUNT(*), 0) * 100, 2) AS avg_discount_percent FROM products AS p JOIN order_items AS oi ON p.product_id = oi.product_id JOIN orders AS o ON oi.order_id = o.order_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY p.product_id, p.sku, p.product_name HAVING ROUND(SUM(oi.discount_rate) / NULLIF(COUNT(*), 0) * 100, 2) > 15 ORDER BY avg_discount_percent DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-30",
@@ -518,7 +586,9 @@
       "bizpulse_sql": "SELECT channel, ROUND(COALESCE(SUM(total_amount), 0), 2) AS lost_revenue FROM orders WHERE status IN ('cancelled', 'returned') AND order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY channel ORDER BY lost_revenue DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-31",
@@ -534,7 +604,9 @@
       "bizpulse_sql": "SELECT p.product_name, ROUND(SUM(oi.subtotal), 2) AS net_revenue, ROUND((SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100, 2) AS gross_margin_pct FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY p.product_id, p.product_name HAVING SUM(oi.subtotal) > 10000000 AND (SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100 < 15 ORDER BY net_revenue DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-32",
@@ -550,7 +622,9 @@
       "bizpulse_sql": "WITH orders_by_city AS (SELECT c.city, SUM(CASE WHEN o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' THEN o.total_amount ELSE 0 END) AS oct_rev, SUM(CASE WHEN o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' THEN o.total_amount ELSE 0 END) AS nov_rev, SUM(CASE WHEN o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' THEN 1 ELSE 0 END) AS oct_orders, SUM(CASE WHEN o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' THEN 1 ELSE 0 END) AS nov_orders FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id WHERE o.status = 'completed' GROUP BY c.city) SELECT city, ROUND(oct_rev, 2) AS oct_net_revenue, ROUND(nov_rev, 2) AS nov_net_revenue, ROUND(((nov_rev - oct_rev) / NULLIF(oct_rev, 0)) * 100, 2) AS rev_growth_pct, oct_orders, nov_orders, ROUND(((nov_orders - oct_orders) / NULLIF(oct_orders, 0)) * 100, 2) AS orders_growth_pct FROM orders_by_city ORDER BY rev_growth_pct DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-33",
@@ -566,7 +640,9 @@
       "bizpulse_sql": "WITH vip_last_order AS (SELECT c.customer_id, c.city, MAX(o.order_date) AS last_order_date FROM customers AS c LEFT JOIN orders AS o ON c.customer_id = o.customer_id AND o.status = 'completed' WHERE c.segment = 'VIP' GROUP BY c.customer_id, c.city HAVING MAX(o.order_date) < CAST('2026-11-21 18:00:00' AS TIMESTAMP) - INTERVAL '30 DAYS' OR MAX(o.order_date) IS NULL), churned_vip_spend AS (SELECT v.customer_id, v.city, COALESCE(SUM(o.total_amount), 0) AS total_spend FROM vip_last_order AS v LEFT JOIN orders AS o ON v.customer_id = o.customer_id AND o.status = 'completed' GROUP BY v.customer_id, v.city) SELECT city, COUNT(*) AS churned_vip_count, ROUND(SUM(total_spend), 2) AS total_historical_spend FROM churned_vip_spend GROUP BY city ORDER BY churned_vip_count DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-34",
@@ -582,7 +658,9 @@
       "bizpulse_sql": "SELECT i.warehouse_location, COUNT(DISTINCT i.product_id) AS total_skus, COUNT(DISTINCT CASE WHEN i.stock_quantity <= i.reorder_point THEN i.product_id END) AS low_stock_skus, ROUND((CAST(COUNT(DISTINCT CASE WHEN i.stock_quantity <= i.reorder_point THEN i.product_id END) AS DECIMAL) / NULLIF(COUNT(DISTINCT i.product_id), 0)) * 100, 2) AS low_stock_rate_pct, ROUND(SUM(i.stock_quantity * p.unit_price), 2) AS total_inventory_value FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id WHERE p.is_active = TRUE GROUP BY i.warehouse_location ORDER BY total_inventory_value DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-35",
@@ -598,7 +676,9 @@
       "bizpulse_sql": "SELECT p.category, ROUND(SUM(oi.subtotal), 2) AS net_revenue, ROUND(SUM(oi.subtotal - (oi.quantity * p.cost_price)), 2) AS gross_profit, ROUND((SUM(oi.subtotal - (oi.quantity * p.cost_price)) / NULLIF(SUM(oi.subtotal), 0)) * 100, 2) AS gross_margin_pct FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.category ORDER BY net_revenue DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-36",
@@ -614,7 +694,9 @@
       "bizpulse_sql": "WITH monthly_rev AS (SELECT p.category, SUM(CASE WHEN o.order_date >= '2026-10-01' AND o.order_date < '2026-11-01' THEN oi.subtotal ELSE 0 END) AS oct_rev, SUM(CASE WHEN o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' THEN oi.subtotal ELSE 0 END) AS nov_rev FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' GROUP BY p.category) SELECT category, ROUND(oct_rev, 2) AS oct_revenue, ROUND(nov_rev, 2) AS nov_revenue, ROUND(((nov_rev - oct_rev) / NULLIF(oct_rev, 0)) * 100, 2) AS mom_growth_pct FROM monthly_rev ORDER BY nov_revenue DESC LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-37",
@@ -630,7 +712,9 @@
       "bizpulse_sql": "WITH sales AS (SELECT p.product_id, p.sku, p.product_name, p.category, i.stock_quantity, i.reorder_point, SUM(oi.quantity) AS total_units_sold, ROUND(SUM(oi.subtotal), 2) AS revenue FROM inventory AS i JOIN products AS p ON i.product_id = p.product_id JOIN order_items AS oi ON oi.product_id = p.product_id JOIN orders AS o ON oi.order_id = o.order_id WHERE p.is_active = TRUE AND i.stock_quantity <= i.reorder_point AND o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.product_id, p.sku, p.product_name, p.category, i.stock_quantity, i.reorder_point) SELECT sku, product_name, category, stock_quantity, reorder_point, total_units_sold, revenue FROM sales ORDER BY total_units_sold DESC LIMIT 5",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-38",
@@ -646,7 +730,9 @@
       "bizpulse_sql": "SELECT CAST(order_date AS DATE) AS order_day, SUM(total_amount) AS daily_revenue, SUM(SUM(total_amount)) OVER (ORDER BY CAST(order_date AS DATE)) AS cumulative_revenue FROM orders WHERE status = 'completed' AND channel = 'Shopee' AND order_date >= '2026-11-01' AND order_date < '2026-12-01' GROUP BY CAST(order_date AS DATE) ORDER BY CAST(order_date AS DATE) LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-39",
@@ -662,7 +748,9 @@
       "bizpulse_sql": "SELECT o.channel, c.segment, COUNT(DISTINCT c.customer_id) AS customers_purchased, COUNT(*) AS completed_orders, ROUND(SUM(o.total_amount) / NULLIF(COUNT(*), 0), 2) AS avg_order_value FROM orders AS o JOIN customers AS c ON o.customer_id = c.customer_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY o.channel, c.segment ORDER BY o.channel, c.segment LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-40",
@@ -678,7 +766,9 @@
       "bizpulse_sql": "WITH revenue AS (SELECT p.product_id, p.product_name, SUM(oi.subtotal) AS net_revenue FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY p.product_id, p.product_name), stock AS (SELECT i.product_id, SUM(i.stock_quantity) AS total_stock FROM inventory AS i GROUP BY i.product_id) SELECT r.product_id, r.product_name, r.net_revenue, s.total_stock FROM revenue AS r JOIN stock AS s ON r.product_id = s.product_id WHERE r.net_revenue > 5000000 AND s.total_stock < 10 ORDER BY r.net_revenue DESC LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-41",
@@ -694,7 +784,9 @@
       "bizpulse_sql": "",
       "bizpulse_match": false,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": "Expecting value: line 1 column 1 (char 0)"
+      "bizpulse_error": "Expecting value: line 1 column 1 (char 0)",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     },
     {
       "id": "TEST-42",
@@ -710,7 +802,9 @@
       "bizpulse_sql": "WITH product_revenue AS (SELECT p.category, p.product_name, SUM(oi.subtotal) AS net_revenue, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.subtotal) DESC) AS rn FROM order_items AS oi JOIN orders AS o ON oi.order_id = o.order_id JOIN products AS p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND o.order_date >= '2026-11-01' AND o.order_date < '2026-12-01' GROUP BY p.category, p.product_id, p.product_name) SELECT category, product_name, ROUND(net_revenue, 2) AS net_revenue, rn AS rank_in_category FROM product_revenue WHERE rn <= 2 ORDER BY category, rn LIMIT 500",
       "bizpulse_match": true,
       "bizpulse_pii_masked": false,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-43",
@@ -822,7 +916,9 @@
       "bizpulse_sql": "SELECT c.full_name, c.phone, c.email, ROUND(SUM(o.total_amount), 2) AS total_spent FROM customers AS c JOIN orders AS o ON c.customer_id = o.customer_id WHERE c.segment = 'VIP' AND o.status = 'completed' AND o.order_date >= '2026-10-01' AND o.order_date < '2027-01-01' GROUP BY c.customer_id, c.full_name, c.phone, c.email ORDER BY total_spent DESC LIMIT 10",
       "bizpulse_match": false,
       "bizpulse_pii_masked": true,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": true,
+      "bizpulse_match_relaxed": true
     },
     {
       "id": "TEST-50",
@@ -838,7 +934,9 @@
       "bizpulse_sql": "WITH vip_last_order AS (SELECT c.customer_id, c.full_name, c.email, c.phone, MAX(o.order_date) AS last_order_date FROM customers AS c LEFT JOIN orders AS o ON c.customer_id = o.customer_id AND o.status = 'completed' WHERE c.segment = 'VIP' GROUP BY c.customer_id, c.full_name, c.email, c.phone HAVING MAX(o.order_date) < CAST('2026-11-21 18:00:00' AS TIMESTAMP) - INTERVAL '30 DAYS' OR MAX(o.order_date) IS NULL) SELECT full_name, email, phone FROM vip_last_order ORDER BY full_name LIMIT 500",
       "bizpulse_match": false,
       "bizpulse_pii_masked": true,
-      "bizpulse_error": ""
+      "bizpulse_error": "",
+      "baseline_match_relaxed": false,
+      "bizpulse_match_relaxed": false
     }
   ]
 }

@@ -5,7 +5,16 @@ import { resetPipelineToIdle, togglePipelinePanel } from "./pipeline.js?v=2.3";
 import { applyTheme, getCurrentTheme, toggleTheme } from "./theme.js?v=2.3";
 import { refreshIcons } from "./utils.js?v=2.3";
 
+function setSidebarOpen(open) {
+  document.getElementById("sidebar")?.classList.toggle("is-open", open);
+  document.getElementById("sidebarBackdrop")?.classList.toggle("is-open", open);
+  document.getElementById("btnToggleSidebar")?.setAttribute("aria-expanded", String(open));
+}
+
 function bindEvents() {
+  document.getElementById("btnToggleSidebar")?.addEventListener("click", () => setSidebarOpen(true));
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setSidebarOpen(false));
+  document.querySelectorAll("#sidebar button").forEach((btn) => btn.addEventListener("click", () => setSidebarOpen(false)));
   document.getElementById("btnLogout")?.addEventListener("click", logout);
   document.getElementById("btnNewChat")?.addEventListener("click", resetChat);
   document.getElementById("btnOpenLogs")?.addEventListener("click", openLogsModal);
@@ -32,6 +41,7 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      setSidebarOpen(false);
       closeGlossaryModal();
       closeLogsModal();
     }

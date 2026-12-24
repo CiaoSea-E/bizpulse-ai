@@ -277,7 +277,32 @@ def delete_approval(approval_id: str) -> None:
 
 
 def pop_approval(approval_id: str) -> dict[str, Any] | None:
-    payload = get_approval(approval_id)
-    if payload is not None:
-        delete_approval(approval_id)
-    return payload
+    """Atomically claim an approval so it can be executed at most once."""
+    if not approval_id:
+        return None
+
+    client = _get_redis_client()
+    if client is not None:
+        payload = client.getdel(f"{_APPROVAL_PREFIX}{approval_id}")
+    else:
+        with rw_engine.begin() as conn:
+            row = conn.execute(
+                text(
+                    """
+                    DELETE FROM app_pending_approvals
+                    WHERE approval_id = :approval_id AND expires_at > NOW()
+                    RETURNING payload
+                    """
+                ),
+                {"approval_id": approval_id[:128]},
+            ).fetchone()
+        payload = row[0] if row else None
+
+    if not payload:
+        return None
+    if isinstance(payload, (str, bytes)):
+        try:
+            payload = json.loads(payload)
+        except Exception:
+            return None
+    return payload if isinstance(payload, dict) else None

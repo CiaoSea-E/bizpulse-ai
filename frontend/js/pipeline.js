@@ -48,8 +48,13 @@ export function markRunningStepAsError(errMsg) {
   renderPipeline(currentPipelineSteps, 0);
 }
 
+// Trên màn hình hẹp panel phủ lên khung chat nên chỉ mở khi người dùng bấm nút
+function autoOpenPipelinePanel() {
+  if (window.matchMedia("(min-width: 1024px)").matches) openPipelinePanel();
+}
+
 export function initPhaseAPipeline() {
-  openPipelinePanel();
+  autoOpenPipelinePanel();
   stopPipelineAnimation();
   currentPipelineSteps = BASE_PIPELINE_STEPS.map((s) => ({
     ...s,
@@ -75,7 +80,7 @@ export function applyLivePipelineStep(evt) {
 }
 
 export function startPhaseBAnimation() {
-  openPipelinePanel();
+  autoOpenPipelinePanel();
   stopPipelineAnimation();
   if (currentPipelineSteps[5]) {
     currentPipelineSteps[5].status = "done";

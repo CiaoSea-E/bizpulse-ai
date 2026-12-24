@@ -19,6 +19,7 @@ def hybrid_retrieve(query: str, top_k_fewshot: int = 4) -> dict:
                 ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:q_emb AS vector)) AS r_vec
             FROM rag_documents
             WHERE doc_type = 'few_shot'
+            ORDER BY embedding <=> CAST(:q_emb AS vector)
             LIMIT 20
         ),
         fts_rank AS (
@@ -30,6 +31,7 @@ def hybrid_retrieve(query: str, top_k_fewshot: int = 4) -> dict:
             FROM rag_documents
             WHERE doc_type = 'few_shot'
               AND content_tsv @@ plainto_tsquery('simple', :q)
+            ORDER BY r_fts
             LIMIT 20
         ),
         combined AS (
