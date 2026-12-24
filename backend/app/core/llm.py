@@ -1,8 +1,11 @@
 import copy
 import json
+import logging
 import re
 import time
+
 from groq import Groq
+
 from backend.app.core.config import (
     GEMINI_API_KEY,
     GEMINI_FALLBACK_MODEL,
@@ -10,6 +13,8 @@ from backend.app.core.config import (
     GROQ_MODEL,
     is_valid_key,
 )
+
+logger = logging.getLogger(__name__)
 
 EXCLUDED_MODEL_KEYWORDS = (
     "whisper",
@@ -102,7 +107,8 @@ def _is_retryable_status(exc: Exception) -> tuple[bool, bool]:
     is_429 = status_code == 429 or "429" in err_str or "rate" in err_str
     is_503 = status_code == 503 or "503" in err_str or "unavailable" in err_str
     is_404 = status_code == 404 or "404" in err_str or "not found" in err_str or "decommissioned" in err_str
-    return (is_429 or is_503 or is_404, is_429)
+    is_json_fail = (status_code == 400 and "json_validate_failed" in err_str) or "json_validate_failed" in err_str
+    return (is_429 or is_503 or is_404 or is_json_fail, is_429)
 
 
 def call_llm(
@@ -123,27 +129,54 @@ def call_llm(
     if is_valid_key(GROQ_API_KEY):
         client = Groq(api_key=GROQ_API_KEY, timeout=25.0, max_retries=1)
         models = get_available_groq_models(client)
-        for idx, model_name in enumerate(models):
-            tried_groq = True
-            try:
-                resp = client.chat.completions.create(
-                    model=model_name,
-                    messages=prepared,
-                    **kwargs,
-                )
-                return (resp.choices[0].message.content or "", f"groq:{model_name}")
-            except Exception as exc:
-                last_err = exc
-                should_fallback, is_429 = _is_retryable_status(exc)
-                if is_429:
-                    saw_429 = True
-                else:
-                    all_429 = False
-                if should_fallback and idx < len(models) - 1:
-                    time.sleep(1.5)
-                    continue
-                if not should_fallback:
-                    break
+        for attempt in range(2):
+            for idx, model_name in enumerate(models):
+                tried_groq = True
+                try:
+                    resp = client.chat.completions.create(
+                        model=model_name,
+                        messages=prepared,
+                        **kwargs,
+                    )
+                    content = resp.choices[0].message.content or ""
+                    if not content.strip():
+                        logger.warning("Groq model %s returned empty content; trying fallback.", model_name)
+                        last_err = RuntimeError(f"Empty content from {model_name}")
+                        all_429 = False
+                        if idx < len(models) - 1:
+                            time.sleep(0.5)
+                        continue
+                    if json_mode:
+                        try:
+                            extract_json(content)
+                        except Exception as parse_exc:
+                            logger.warning(
+                                "Groq model %s returned invalid JSON (%s); trying fallback.",
+                                model_name,
+                                parse_exc,
+                            )
+                            last_err = parse_exc
+                            all_429 = False
+                            if idx < len(models) - 1:
+                                time.sleep(0.5)
+                            continue
+                    return (content, f"groq:{model_name}")
+                except Exception as exc:
+                    last_err = exc
+                    should_fallback, is_429 = _is_retryable_status(exc)
+                    if is_429:
+                        saw_429 = True
+                    else:
+                        all_429 = False
+                    if should_fallback and idx < len(models) - 1:
+                        time.sleep(1.5)
+                        continue
+                    if not should_fallback:
+                        break
+            if saw_429 and all_429 and attempt == 0 and not is_valid_key(GEMINI_API_KEY):
+                time.sleep(8.0)
+                continue
+            break
     else:
         all_429 = False
 
@@ -170,7 +203,19 @@ def call_llm(
             contents=prompt,
             config=types.GenerateContentConfig(**config_args),
         )
-        return (gresp.text or "", f"gemini:{GEMINI_FALLBACK_MODEL}")
+        gcontent = gresp.text or ""
+        if not gcontent.strip():
+            logger.warning("Gemini model %s returned empty content.", GEMINI_FALLBACK_MODEL)
+            last_err = RuntimeError(f"Empty content from {GEMINI_FALLBACK_MODEL}")
+        elif json_mode:
+            try:
+                extract_json(gcontent)
+                return (gcontent, f"gemini:{GEMINI_FALLBACK_MODEL}")
+            except Exception as parse_exc:
+                logger.warning("Gemini model %s returned invalid JSON (%s).", GEMINI_FALLBACK_MODEL, parse_exc)
+                last_err = parse_exc
+        else:
+            return (gcontent, f"gemini:{GEMINI_FALLBACK_MODEL}")
 
     if tried_groq and saw_429 and all_429:
         raise RuntimeError(

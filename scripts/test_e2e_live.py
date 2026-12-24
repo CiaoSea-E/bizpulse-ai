@@ -1,6 +1,7 @@
 import json
 import re
 import sys
+
 import requests
 
 if hasattr(sys.stdout, "reconfigure"):

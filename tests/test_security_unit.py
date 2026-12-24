@@ -9,15 +9,14 @@ ROOT = str(Path(__file__).resolve().parents[1])
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from backend.app.security.auth import (
+from backend.app.security.auth import (  # noqa: E402
     create_access_token,
     decode_access_token,
     hash_password,
     verify_password,
 )
-from backend.app.security.pii_masker import mask_rows
-from backend.app.security.sql_guard import validate_and_sanitize_sql
-
+from backend.app.security.pii_masker import mask_rows  # noqa: E402
+from backend.app.security.sql_guard import validate_and_sanitize_sql  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # sql_guard tests

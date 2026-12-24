@@ -1,0 +1,35 @@
+name: BizPulse-AI CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Ruff lint check
+        run: ruff check backend tests scripts
+
+      - name: Run unit tests (pytest)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bizpulse_db
+          READ_ONLY_DATABASE_URL: postgresql://bizpulse_readonly:readonly_password_2026@localhost:5432/bizpulse_db
+          JWT_SECRET: ci-test-secret
+        run: pytest -v tests/test_security_unit.py tests/test_rate_limit.py

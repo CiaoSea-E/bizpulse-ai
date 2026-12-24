@@ -13,5 +13,12 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
 
+  redis:
+    image: redis:7-alpine
+    container_name: bizpulse-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
 volumes:
   pgdata:

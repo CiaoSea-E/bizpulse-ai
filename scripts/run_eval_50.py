@@ -13,13 +13,13 @@ if str(PROJECT_ROOT) not in sys.path:
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-from sqlalchemy import text
+from sqlalchemy import text  # noqa: E402
 
-from backend.app.agents.graph import run_phase_a
-from backend.app.core.db import execute_readonly_query, ro_engine, rw_engine
-from backend.app.core.llm import call_llm, extract_json
-from backend.app.security.pii_masker import mask_rows
-from backend.app.security.sql_guard import validate_and_sanitize_sql
+from backend.app.agents.graph import run_phase_a  # noqa: E402
+from backend.app.core.db import execute_readonly_query, rw_engine  # noqa: E402
+from backend.app.core.llm import call_llm, extract_json  # noqa: E402
+from backend.app.security.pii_masker import mask_rows  # noqa: E402
+from backend.app.security.sql_guard import validate_and_sanitize_sql  # noqa: E402
 
 RAW_PHONE_RE = re.compile(r"\b0[35789]\d{8}\b")
 

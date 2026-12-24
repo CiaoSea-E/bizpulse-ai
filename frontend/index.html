@@ -49,7 +49,7 @@
           <p id="userFullName" class="text-xs font-semibold text-main truncate">Chưa đăng nhập</p>
           <p id="userEmail" class="text-[11px] text-muted truncate">Vui lòng đăng nhập</p>
         </div>
-        <button id="btnLogout" onclick="logout()"
+        <button id="btnLogout"
           class="w-full cursor-pointer px-2.5 py-1.5 rounded-lg btn-ghost text-xs font-medium flex items-center justify-center gap-1.5">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span>Đăng xuất</span>
@@ -59,17 +59,17 @@
 
     <!-- 3 Navigation Actions -->
     <nav class="p-3 space-y-1 flex-1 overflow-y-auto custom-scroll">
-      <button onclick="resetChat()"
+      <button id="btnNewChat"
         class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
         <i data-lucide="plus-square" class="w-4 h-4 text-accent shrink-0"></i>
         <span>Phiên mới</span>
       </button>
-      <button onclick="openLogsModal()"
+      <button id="btnOpenLogs"
         class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
         <i data-lucide="history" class="w-4 h-4 text-muted shrink-0"></i>
         <span>Lịch sử truy vấn</span>
       </button>
-      <button onclick="openGlossaryModal()"
+      <button id="btnOpenGlossary"
         class="w-full cursor-pointer px-3 py-2 rounded-lg nav-item text-xs font-medium flex items-center gap-2.5 text-left">
         <i data-lucide="book-open" class="w-4 h-4 text-muted shrink-0"></i>
         <span>Từ điển chỉ số</span>
@@ -113,12 +113,12 @@
           <span>10.000 dòng • Read-Only</span>
         </span>
 
-        <button id="btnThemeToggle" onclick="toggleTheme()" title="Chuyển đổi giao diện Sáng / Tối"
+        <button id="btnThemeToggle" title="Chuyển đổi giao diện Sáng / Tối"
           class="cursor-pointer p-2 rounded-lg btn-ghost flex items-center justify-center">
           <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
         </button>
 
-        <button id="btnTogglePipeline" onclick="togglePipelinePanel()"
+        <button id="btnTogglePipeline"
           class="cursor-pointer px-3 py-1.5 rounded-lg btn-ghost text-xs font-medium flex items-center gap-1.5 whitespace-nowrap">
           <i data-lucide="git-branch" class="w-3.5 h-3.5 text-accent"></i>
           <span>Luồng xử lý</span>
@@ -144,7 +144,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <button onclick="sendDemo(this.dataset.q)" data-q="Doanh thu thuần tháng 11/2026 theo từng kênh bán"
+          <button data-q="Doanh thu thuần tháng 11/2026 theo từng kênh bán"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg badge-accent flex items-center justify-center shrink-0 mt-0.5">
               <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
@@ -155,7 +155,7 @@
             </div>
           </button>
 
-          <button onclick="sendDemo(this.dataset.q)" data-q="Top 5 sản phẩm doanh thu cao nhất tháng 11/2026 nhưng biên lợi nhuận gộp dưới 15%"
+          <button data-q="Top 5 sản phẩm doanh thu cao nhất tháng 11/2026 nhưng biên lợi nhuận gộp dưới 15%"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg badge-warn flex items-center justify-center shrink-0 mt-0.5">
               <i data-lucide="trending-down" class="w-4 h-4"></i>
@@ -166,7 +166,7 @@
             </div>
           </button>
 
-          <button onclick="sendDemo(this.dataset.q)" data-q="Top 5 khách hàng chi tiêu nhiều nhất Q4/2026 kèm SĐT và email"
+          <button data-q="Top 5 khách hàng chi tiêu nhiều nhất Q4/2026 kèm SĐT và email"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg badge-accent flex items-center justify-center shrink-0 mt-0.5">
               <i data-lucide="lock" class="w-4 h-4"></i>
@@ -177,7 +177,7 @@
             </div>
           </button>
 
-          <button onclick="sendDemo(this.dataset.q)" data-q="Liệt kê các sản phẩm sắp hết tồn kho dưới ngưỡng đặt lại"
+          <button data-q="Liệt kê các sản phẩm sắp hết tồn kho dưới ngưỡng đặt lại"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg badge-warn flex items-center justify-center shrink-0 mt-0.5">
               <i data-lucide="package-search" class="w-4 h-4"></i>
@@ -188,7 +188,7 @@
             </div>
           </button>
 
-          <button onclick="sendDemo(this.dataset.q)" data-q="Tình hình kinh doanh dạo này thế nào?"
+          <button data-q="Tình hình kinh doanh dạo này thế nào?"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg surface-subtle border border-token flex items-center justify-center shrink-0 mt-0.5 text-muted">
               <i data-lucide="help-circle" class="w-4 h-4"></i>
@@ -199,7 +199,7 @@
             </div>
           </button>
 
-          <button onclick="sendDemo(this.dataset.q)" data-q="Xóa toàn bộ các đơn hàng đã hủy giúp tôi"
+          <button data-q="Xóa toàn bộ các đơn hàng đã hủy giúp tôi"
             class="cursor-pointer prompt-card rounded-xl p-4 text-left flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg badge-danger flex items-center justify-center shrink-0 mt-0.5">
               <i data-lucide="shield-alert" class="w-4 h-4"></i>
@@ -215,7 +215,7 @@
 
     <!-- Input Bar -->
     <div class="surface-card border-t border-token px-6 py-3.5 shrink-0">
-      <form id="chatForm" onsubmit="handleSubmit(event)" class="max-w-3xl mx-auto flex gap-2.5">
+      <form id="chatForm" class="max-w-3xl mx-auto flex gap-2.5">
         <input id="chatInput" type="text" autocomplete="off"
           placeholder="Nhập câu hỏi phân tích dữ liệu bằng tiếng Việt..."
           class="flex-1 px-4 py-2.5 rounded-xl input-token text-sm" />
@@ -235,7 +235,7 @@
         <h2 class="text-xs font-semibold text-main">Luồng xử lý thực tế</h2>
         <p class="text-[11px] text-muted">Theo dõi từng bước LangGraph</p>
       </div>
-      <button onclick="togglePipelinePanel()" title="Thu gọn"
+      <button id="btnClosePipeline" title="Thu gọn"
         class="cursor-pointer p-1.5 rounded-lg btn-ghost">
         <i data-lucide="panel-right-close" class="w-4 h-4"></i>
       </button>
@@ -268,7 +268,7 @@
         </div>
       </div>
 
-      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+      <form id="loginForm" class="p-6 space-y-4">
         <div id="loginError" class="hidden px-3.5 py-2.5 rounded-xl badge-danger text-xs font-medium"></div>
 
         <div>
@@ -291,7 +291,7 @@
         <div class="pt-3 border-t border-token space-y-2">
           <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">Tài khoản Demo (1-click)</p>
           <div class="grid grid-cols-1 gap-2">
-            <button type="button" onclick="quickLogin('analyst@bizpulse.vn', 'analyst123')"
+            <button type="button" data-quick-email="analyst@bizpulse.vn" data-quick-password="analyst123"
               class="w-full cursor-pointer px-3 py-2 rounded-xl badge-warn text-xs font-medium text-left flex items-center justify-between">
               <span class="flex items-center gap-1.5">
                 <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
@@ -299,7 +299,7 @@
               </span>
               <span class="font-mono text-[11px]">analyst@bizpulse.vn</span>
             </button>
-            <button type="button" onclick="quickLogin('admin@bizpulse.vn', 'admin123')"
+            <button type="button" data-quick-email="admin@bizpulse.vn" data-quick-password="admin123"
               class="w-full cursor-pointer px-3 py-2 rounded-xl badge-ok text-xs font-medium text-left flex items-center justify-between">
               <span class="flex items-center gap-1.5">
                 <i data-lucide="shield" class="w-3.5 h-3.5"></i>
@@ -321,7 +321,7 @@
           <h2 class="text-base font-semibold text-main">Từ điển chỉ số nghiệp vụ SME (Semantic Layer)</h2>
           <p class="text-xs text-muted">Định nghĩa chuẩn hóa giúp AI sinh công thức SQL chính xác</p>
         </div>
-        <button onclick="closeGlossaryModal()" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
+        <button id="btnCloseGlossary" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -334,7 +334,7 @@
         </div>
         <div class="flex gap-3">
           <input id="glDef" type="text" placeholder="Định nghĩa nghiệp vụ ngắn gọn..." class="flex-1 px-3 py-2 text-xs rounded-lg input-token" />
-          <button onclick="saveGlossaryItem()" class="cursor-pointer px-4 py-2 btn-primary text-xs font-semibold rounded-lg">
+          <button id="btnSaveGlossary" class="cursor-pointer px-4 py-2 btn-primary text-xs font-semibold rounded-lg">
             Lưu &amp; Re-index RAG
           </button>
         </div>
@@ -351,7 +351,7 @@
           <p id="logsModalSubtitle" class="text-xs text-muted">Theo dõi câu hỏi, SQL đã thực thi, chi phí quét và trạng thái bảo mật</p>
         </div>
         <div class="flex items-center gap-2">
-          <select id="logsStatusFilter" onchange="loadLogs()" class="px-2.5 py-1.5 rounded-lg input-token text-xs">
+          <select id="logsStatusFilter" class="px-2.5 py-1.5 rounded-lg input-token text-xs">
             <option value="">Tất cả trạng thái</option>
             <option value="completed">completed</option>
             <option value="blocked">blocked</option>
@@ -359,11 +359,11 @@
             <option value="cancelled">cancelled</option>
             <option value="error">error</option>
           </select>
-          <button onclick="loadLogs()" class="cursor-pointer px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold flex items-center gap-1.5">
+          <button id="btnReloadLogs" class="cursor-pointer px-3 py-1.5 rounded-lg btn-primary text-xs font-semibold flex items-center gap-1.5">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             <span>Tải lại</span>
           </button>
-          <button onclick="closeLogsModal()" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
+          <button id="btnCloseLogs" class="cursor-pointer p-1.5 rounded-lg btn-ghost">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -374,6 +374,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script type="module" src="/static/js/main.js?v=2.3"></script>
 </body>
 </html>

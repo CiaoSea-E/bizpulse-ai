@@ -11,19 +11,23 @@ NAME_COL_KEYWORDS = (
     "ten_khach_hang",
     "buyer_name",
 )
-NAME_COL_EXCLUSIONS = (
+NAME_EXCLUSION_TOKENS = {
     "product",
-    "san_pham",
+    "products",
+    "san",
+    "pham",
     "sp",
     "category",
-    "danh_muc",
+    "categories",
+    "danh",
+    "muc",
     "warehouse",
     "kho",
     "channel",
     "kenh",
     "term",
     "table",
-)
+}
 PII_COL_KEYWORDS = NAME_COL_KEYWORDS + ("email", "phone", "sdt")
 PHONE_REGEX = re.compile(r"\b0[35789]\d{8}\b")
 
@@ -31,9 +35,8 @@ PHONE_REGEX = re.compile(r"\b0[35789]\d{8}\b")
 def _is_customer_name_col(col_lower: str) -> bool:
     if any(k in col_lower for k in NAME_COL_KEYWORDS):
         return True
-    if ("name" in col_lower or "ten" in col_lower) and not any(
-        ex in col_lower for ex in NAME_COL_EXCLUSIONS
-    ):
+    tokens = [t for t in re.split(r"[^a-z0-9]+", col_lower) if t]
+    if any(t in ("name", "ten") for t in tokens) and not any(t in NAME_EXCLUSION_TOKENS for t in tokens):
         return True
     return False
 

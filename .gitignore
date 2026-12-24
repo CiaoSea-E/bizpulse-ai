@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 __pycache__/
 *.py[cod]
 .venv/
@@ -6,4 +8,9 @@ venv/
 node_modules/
 .DS_Store
 logs/
+*.log
 .pytest_cache/
+.ruff_cache/
+audit_*.py
+audit_*.json
+*.tmp

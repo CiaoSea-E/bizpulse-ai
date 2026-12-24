@@ -71,14 +71,18 @@ CREATE TABLE business_glossary (
     updated_at      TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
--- Bảng lưu trữ Vector Embedding cho Hybrid RAG (cố định 768 chiều theo text-embedding-004)
+-- Bảng lưu trữ Vector Embedding & Full-Text Search (tsvector) cho Hybrid RAG
+-- embedding: vector(768) từ Gemini text-embedding-004 (fallback deterministic feature hashing khi thiếu key)
 CREATE TABLE rag_documents (
     doc_id          SERIAL PRIMARY KEY,
     doc_type        VARCHAR(30) NOT NULL CHECK (doc_type IN ('schema', 'glossary', 'few_shot')),
     title           VARCHAR(150) NOT NULL,
     content         TEXT NOT NULL,
     metadata        JSONB DEFAULT '{}'::jsonb,
-    embedding       vector(768)
+    embedding       vector(768),
+    content_tsv     tsvector GENERATED ALWAYS AS (
+                        to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(content, ''))
+                    ) STORED
 );
 
 -- Đánh chỉ mục tối ưu tốc độ truy vấn & EXPLAIN Index Scan
@@ -89,6 +93,8 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX idx_order_items_product_id ON order_items(product_id);
 CREATE INDEX idx_inventory_stock_qty ON inventory(stock_quantity);
 CREATE INDEX idx_rag_documents_type ON rag_documents(doc_type);
+CREATE INDEX idx_rag_documents_tsv ON rag_documents USING GIN (content_tsv);
+CREATE INDEX idx_rag_documents_embedding_hnsw ON rag_documents USING hnsw (embedding vector_cosine_ops);
 
 
 -- 6. Tạo role chỉ đọc an toàn (Read-Only) phục vụ phân quyền và tuân thủ PLO 6
@@ -146,3 +152,23 @@ CREATE TABLE IF NOT EXISTS query_feedback (
     promoted_to_rag BOOLEAN DEFAULT FALSE,
     created_at      TIMESTAMP DEFAULT NOW()
 );
+
+-- 8. Bảng lưu trạng thái Stateless (fallback khi không cấu hình Redis)
+CREATE TABLE IF NOT EXISTS app_sessions (
+    session_id      VARCHAR(128) PRIMARY KEY,
+    messages        JSONB NOT NULL DEFAULT '[]'::jsonb,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_app_sessions_expires_at ON app_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS app_pending_approvals (
+    approval_id     VARCHAR(128) PRIMARY KEY,
+    payload         JSONB NOT NULL,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_app_pending_approvals_expires_at ON app_pending_approvals(expires_at);
+
+-- Chặn tuyệt đối bizpulse_readonly truy vấn các bảng trạng thái nội bộ (do ALTER DEFAULT PRIVILEGES ở trên)
+REVOKE ALL ON TABLE app_sessions, app_pending_approvals FROM bizpulse_readonly;

@@ -1,5 +1,7 @@
 import json
+
 from sqlalchemy import text
+
 from backend.app.core.config import PROJECT_ROOT
 from backend.app.core.db import rw_engine
 from backend.app.rag.embedder import embed_text, to_pgvector_str
@@ -35,6 +37,33 @@ TABLE_DESCRIPTIONS = {
 TARGET_TABLES = ("customers", "products", "inventory", "orders", "order_items")
 
 
+def ensure_rag_search_indexes(conn) -> None:
+    """Idempotently ensure content_tsv generated column, GIN index, and HNSW index exist."""
+    conn.execute(
+        text(
+            """
+            ALTER TABLE rag_documents
+            ADD COLUMN IF NOT EXISTS content_tsv tsvector
+            GENERATED ALWAYS AS (
+                to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(content, ''))
+            ) STORED;
+            """
+        )
+    )
+    conn.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS idx_rag_documents_tsv "
+            "ON rag_documents USING GIN (content_tsv);"
+        )
+    )
+    conn.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS idx_rag_documents_embedding_hnsw "
+            "ON rag_documents USING hnsw (embedding vector_cosine_ops);"
+        )
+    )
+
+
 def index_all_documents() -> int:
     insert_sql = text(
         """
@@ -45,6 +74,7 @@ def index_all_documents() -> int:
 
     total_inserted = 0
     with rw_engine.begin() as conn:
+        ensure_rag_search_indexes(conn)
         conn.execute(text("TRUNCATE TABLE rag_documents RESTART IDENTITY;"))
 
         # 1. 5 schema docs

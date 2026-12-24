@@ -1,4 +1,5 @@
 import re
+
 import sqlglot
 from sqlglot import exp
 

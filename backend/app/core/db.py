@@ -101,6 +101,52 @@ def init_system_tables() -> None:
                 """
             )
         )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS app_sessions (
+                    session_id VARCHAR(128) PRIMARY KEY,
+                    messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+                    expires_at TIMESTAMPTZ NOT NULL,
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
+                """
+            )
+        )
+        conn.execute(
+            text("CREATE INDEX IF NOT EXISTS idx_app_sessions_expires_at ON app_sessions(expires_at);")
+        )
+        conn.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS app_pending_approvals (
+                    approval_id VARCHAR(128) PRIMARY KEY,
+                    payload JSONB NOT NULL,
+                    expires_at TIMESTAMPTZ NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
+                """
+            )
+        )
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS idx_app_pending_approvals_expires_at "
+                "ON app_pending_approvals(expires_at);"
+            )
+        )
+        conn.execute(
+            text(
+                """
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bizpulse_readonly') THEN
+                        REVOKE ALL ON TABLE app_sessions, app_pending_approvals FROM bizpulse_readonly;
+                    END IF;
+                END
+                $$;
+                """
+            )
+        )
 
         demo_accounts = [
             ("analyst@bizpulse.vn", "Chuyên viên Phân tích", hash_password("analyst123"), "analyst"),

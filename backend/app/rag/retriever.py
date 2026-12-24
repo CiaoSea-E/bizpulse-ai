@@ -1,16 +1,51 @@
-import re
+"""Hybrid RAG retriever using PostgreSQL pgvector (HNSW) + tsvector (GIN) + SQL RRF."""
+
 from sqlalchemy import text
+
 from backend.app.core.db import ro_engine
 from backend.app.rag.embedder import embed_text, to_pgvector_str
 
 
-def _tokenize(s: str) -> set[str]:
-    return set(re.findall(r"\w+", (s or "").lower()))
-
-
 def hybrid_retrieve(query: str, top_k_fewshot: int = 4) -> dict:
-    q_emb_str = to_pgvector_str(embed_text(query))
-    q_tokens = _tokenize(query)
+    query_clean = (query or "").strip()
+    q_emb_str = to_pgvector_str(embed_text(query_clean))
+    limit_k = max(1, int(top_k_fewshot))
+
+    rrf_sql = text(
+        """
+        WITH vec_rank AS (
+            SELECT
+                doc_id,
+                ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:q_emb AS vector)) AS r_vec
+            FROM rag_documents
+            WHERE doc_type = 'few_shot'
+            LIMIT 20
+        ),
+        fts_rank AS (
+            SELECT
+                doc_id,
+                ROW_NUMBER() OVER (
+                    ORDER BY ts_rank_cd(content_tsv, plainto_tsquery('simple', :q)) DESC, doc_id ASC
+                ) AS r_fts
+            FROM rag_documents
+            WHERE doc_type = 'few_shot'
+              AND content_tsv @@ plainto_tsquery('simple', :q)
+            LIMIT 20
+        ),
+        combined AS (
+            SELECT
+                COALESCE(v.doc_id, f.doc_id) AS doc_id,
+                COALESCE(1.0 / (60.0 + v.r_vec), 0.0) + COALESCE(1.0 / (60.0 + f.r_fts), 0.0) AS rrf_score
+            FROM vec_rank v
+            FULL OUTER JOIN fts_rank f ON v.doc_id = f.doc_id
+        )
+        SELECT d.title, d.content
+        FROM combined c
+        JOIN rag_documents d ON d.doc_id = c.doc_id
+        ORDER BY c.rrf_score DESC, d.doc_id ASC
+        LIMIT :top_k
+        """
+    )
 
     with ro_engine.connect() as conn:
         schema_rows = conn.execute(
@@ -19,45 +54,13 @@ def hybrid_retrieve(query: str, top_k_fewshot: int = 4) -> dict:
         glossary_rows = conn.execute(
             text("SELECT title, content FROM rag_documents WHERE doc_type = 'glossary' ORDER BY doc_id")
         ).fetchall()
-
-        vec_rows = conn.execute(
-            text(
-                """
-                SELECT doc_id, title, content
-                FROM rag_documents
-                WHERE doc_type = 'few_shot'
-                ORDER BY embedding <=> CAST(:q_emb AS vector)
-                LIMIT 8
-                """
-            ),
-            {"q_emb": q_emb_str},
+        fewshot_rows = conn.execute(
+            rrf_sql,
+            {"q_emb": q_emb_str, "q": query_clean, "top_k": limit_k},
         ).fetchall()
 
-        all_fs_rows = conn.execute(
-            text("SELECT doc_id, title, content FROM rag_documents WHERE doc_type = 'few_shot' ORDER BY doc_id")
-        ).fetchall()
-
-    rrf_scores: dict[int, float] = {}
-    doc_map: dict[int, tuple[str, str]] = {}
-
-    for rank, (doc_id, title, content) in enumerate(vec_rows, start=1):
-        doc_map[doc_id] = (title, content)
-        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (60 + rank)
-
-    kw_scored = []
-    for doc_id, title, content in all_fs_rows:
-        doc_map[doc_id] = (title, content)
-        overlap = len(q_tokens & _tokenize(content))
-        kw_scored.append((overlap, doc_id))
-
-    kw_scored.sort(key=lambda x: (-x[0], x[1]))
-    for rank, (_, doc_id) in enumerate(kw_scored, start=1):
-        rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (60 + rank)
-
-    ranked_ids = sorted(rrf_scores.keys(), key=lambda d: -rrf_scores[d])[:top_k_fewshot]
-
-    few_shots = [doc_map[d][1] for d in ranked_ids]
-    sources = [doc_map[d][0] for d in ranked_ids] + [
+    few_shots = [r[1] for r in fewshot_rows]
+    sources = [r[0] for r in fewshot_rows] + [
         "Schema (5 bảng)",
         f"Từ điển KPI ({len(glossary_rows)} chỉ số)",
     ]
