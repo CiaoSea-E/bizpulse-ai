@@ -5,7 +5,10 @@ from typing import Any
 
 from sqlalchemy import create_engine, text
 
-from backend.app.core.config import DATABASE_URL, READ_ONLY_DATABASE_URL
+from backend.app.core.config import DATABASE_URL, PROJECT_ROOT, READ_ONLY_DATABASE_URL, SEED_DEMO_ACCOUNTS
+
+ANALYST_ACCESS_SQL = PROJECT_ROOT / "database" / "analyst_access.sql"
+MAX_RESULT_ROWS = 500
 
 
 def _to_psycopg2_url(url: str) -> str:
@@ -148,6 +151,13 @@ def init_system_tables() -> None:
             )
         )
 
+        # Analyst chỉ đọc PII qua view đã che; khóa tránh nhiều worker cùng chạy DDL
+        conn.execute(text("SELECT pg_advisory_xact_lock(20261224)"))
+        conn.exec_driver_sql(ANALYST_ACCESS_SQL.read_text(encoding="utf-8"))
+
+        if not SEED_DEMO_ACCOUNTS:
+            return
+
         demo_accounts = [
             ("analyst@bizpulse.vn", "Chuyên viên Phân tích", hash_password("analyst123"), "analyst"),
             ("admin@bizpulse.vn", "Quản trị viên Hệ thống", hash_password("admin123"), "admin"),
@@ -221,9 +231,18 @@ def insert_query_log(
         return None
 
 
-def run_explain(sql: str) -> dict[str, Any]:
+def _apply_role(conn, role: str) -> None:
+    """Scope the current transaction to what `role` may read. Anything but admin gets masked data."""
+    if role.strip().lower() == "admin":
+        return
+    conn.execute(text("SET LOCAL ROLE bizpulse_analyst"))
+    conn.execute(text("SET LOCAL search_path = analyst_safe, public"))
+
+
+def run_explain(sql: str, role: str = "analyst") -> dict[str, Any]:
     try:
-        with ro_engine.connect() as conn:
+        with ro_engine.begin() as conn:
+            _apply_role(conn, role)
             result = conn.execute(text(f"EXPLAIN (FORMAT JSON) {sql}"))
             raw = result.scalar()
             plan_json = json.loads(raw) if isinstance(raw, str) else raw
@@ -251,13 +270,14 @@ def run_explain(sql: str) -> dict[str, Any]:
         }
 
 
-def execute_readonly_query(sql: str) -> tuple[list[str], list[dict]]:
+def execute_readonly_query(sql: str, role: str = "analyst") -> tuple[list[str], list[dict]]:
     with ro_engine.begin() as conn:
+        _apply_role(conn, role)
         conn.execute(text("SET LOCAL statement_timeout = '10000';"))
         result = conn.execute(text(sql))
         cols = list(result.keys())
         rows = [
             {col: serialize_value(val) for col, val in zip(cols, row)}
-            for row in result.fetchall()
+            for row in result.fetchmany(MAX_RESULT_ROWS)
         ]
         return (cols, rows)

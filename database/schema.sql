@@ -72,7 +72,7 @@ CREATE TABLE business_glossary (
 );
 
 -- Bảng lưu trữ Vector Embedding & Full-Text Search (tsvector) cho Hybrid RAG
--- embedding: vector(768) từ Gemini text-embedding-004 (fallback deterministic feature hashing khi thiếu key)
+-- embedding: vector(768) từ Gemini gemini-embedding-001 (fallback deterministic feature hashing khi thiếu key)
 CREATE TABLE rag_documents (
     doc_id          SERIAL PRIMARY KEY,
     doc_type        VARCHAR(30) NOT NULL CHECK (doc_type IN ('schema', 'glossary', 'few_shot')),
@@ -109,7 +109,8 @@ $$;
 GRANT CONNECT ON DATABASE bizpulse_db TO bizpulse_readonly;
 GRANT USAGE ON SCHEMA public TO bizpulse_readonly;
 GRANT SELECT ON customers, products, orders, order_items, inventory, business_glossary, rag_documents TO bizpulse_readonly;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO bizpulse_readonly;
+-- Bảng mới mặc định KHÔNG đọc được; quyền của Analyst nằm trong database/analyst_access.sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT ON TABLES FROM bizpulse_readonly;
 
 -- 7. Bảng hệ thống: Người dùng (2 vai trò), Audit Log truy vấn, và Phản hồi RAG
 CREATE TABLE IF NOT EXISTS users (
@@ -121,7 +122,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      TIMESTAMP DEFAULT NOW()
 );
 
--- Chặn tuyệt đối bizpulse_readonly truy vấn bảng users (do ALTER DEFAULT PRIVILEGES ở trên)
+-- Chặn tuyệt đối bizpulse_readonly truy vấn bảng users
 REVOKE ALL ON TABLE users FROM bizpulse_readonly;
 
 CREATE TABLE IF NOT EXISTS query_logs (
@@ -170,5 +171,5 @@ CREATE TABLE IF NOT EXISTS app_pending_approvals (
 );
 CREATE INDEX IF NOT EXISTS idx_app_pending_approvals_expires_at ON app_pending_approvals(expires_at);
 
--- Chặn tuyệt đối bizpulse_readonly truy vấn các bảng trạng thái nội bộ (do ALTER DEFAULT PRIVILEGES ở trên)
-REVOKE ALL ON TABLE app_sessions, app_pending_approvals FROM bizpulse_readonly;
+-- Chặn tuyệt đối bizpulse_readonly truy vấn log và các bảng trạng thái nội bộ
+REVOKE ALL ON TABLE query_logs, query_feedback, app_sessions, app_pending_approvals FROM bizpulse_readonly;

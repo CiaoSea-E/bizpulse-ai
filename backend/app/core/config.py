@@ -1,7 +1,11 @@
+import logging
 import os
+import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env", override=True)
@@ -22,6 +26,7 @@ READ_ONLY_DATABASE_URL = os.getenv(
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_EMBEDDING_MODEL = os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
 GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
 COHERE_API_KEY = os.getenv("COHERE_API_KEY", "")
 
@@ -32,7 +37,28 @@ COST_MAX_BYTES = int(os.getenv("COST_MAX_BYTES", "5000000"))
 COST_MAX_COST = float(os.getenv("COST_MAX_COST", "50000.0"))
 
 # JWT Secret cho xác thực HS256 (stdlib Python)
-JWT_SECRET = os.getenv("JWT_SECRET", "bizpulse-ai-jwt-secret-2026-dev")
+INSECURE_JWT_SECRETS = {"", "bizpulse-ai-jwt-secret-2026-dev", "change_me_to_a_strong_random_secret"}
+
+
+def resolve_jwt_secret(raw: str | None) -> str:
+    """Never sign tokens with a secret that is published in this repository."""
+    value = (raw or "").strip()
+    if value not in INSECURE_JWT_SECRETS:
+        return value
+    logger.warning(
+        "JWT_SECRET chưa được đặt hoặc còn là giá trị mẫu; dùng khóa ngẫu nhiên tạm thời. "
+        "Mọi phiên đăng nhập sẽ mất hiệu lực khi khởi động lại và không dùng được với nhiều worker."
+    )
+    return secrets.token_hex(32)
+
+
+JWT_SECRET = resolve_jwt_secret(os.getenv("JWT_SECRET"))
+
+# Số lớp reverse proxy tin cậy phía trước app. 0 = bỏ qua X-Forwarded-For (client có thể giả mạo header này)
+TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS", "0"))
+
+# Tạo 2 tài khoản demo có mật khẩu công khai; đặt false khi dùng với dữ liệu thật
+SEED_DEMO_ACCOUNTS = os.getenv("SEED_DEMO_ACCOUNTS", "true").strip().lower() in ("1", "true", "yes")
 
 # Stateless State Store (Redis tùy chọn, mặc định fallback sang PostgreSQL)
 REDIS_URL = os.getenv("REDIS_URL", "")

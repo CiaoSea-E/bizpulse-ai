@@ -6,7 +6,13 @@ import json
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
-from backend.app.agents.graph import clear_session, run_phase_a, run_phase_b, stream_phase_a
+from backend.app.agents.graph import (
+    ApprovalNotFoundError,
+    clear_session,
+    run_phase_a,
+    run_phase_b,
+    stream_phase_a,
+)
 from backend.app.api.schemas import ApproveRequest, ChatRequest
 from backend.app.security.auth import get_current_user
 from backend.app.security.rate_limit import enforce_chat_rate_limit
@@ -103,6 +109,8 @@ async def approve_endpoint(
             approved=req.approved,
             user_email=user["email"],
         )
+    except ApprovalNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
@@ -114,5 +122,5 @@ def reset_session(
     session_id: str,
     user: dict[str, str] = Depends(get_current_user),
 ):
-    clear_session(session_id)
+    clear_session(session_id, user["email"])
     return {"status": "cleared", "session_id": session_id}

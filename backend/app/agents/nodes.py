@@ -130,6 +130,16 @@ def generate_sql_node(state: AgentState) -> AgentState:
     }
 
 
+def cost_block_message(est_bytes: int, total_cost: float) -> str:
+    """Return the block reason when a query exceeds the cost ceiling, else an empty string."""
+    if est_bytes <= COST_MAX_BYTES and total_cost <= COST_MAX_COST:
+        return ""
+    return (
+        f"Vượt ngưỡng chi phí quét tối đa (~{format_bytes_vi(est_bytes)} • Cost {total_cost:.1f}). "
+        "Vui lòng thêm điều kiện lọc ngày hoặc nhóm dữ liệu."
+    )
+
+
 def validate_and_explain_node(state: AgentState) -> AgentState:
     raw_sql = state.get("sql", "")
     t0_guard = time.perf_counter()
@@ -139,7 +149,7 @@ def validate_and_explain_node(state: AgentState) -> AgentState:
         return {"error_msg": f"sql_guard từ chối: {reason}", "sql": raw_sql, "t_guard_ms": t_guard_ms, "guard_blocked_reason": reason, "cost_blocked": False}
 
     t0_exp = time.perf_counter()
-    exp = run_explain(sanitized_sql)
+    exp = run_explain(sanitized_sql, role=state.get("role", "analyst"))
     t_exp_ms = int((time.perf_counter() - t0_exp) * 1000)
     if not exp["ok"]:
         return {"error_msg": f"PostgreSQL EXPLAIN lỗi: {exp['error']}", "sql": sanitized_sql, "t_guard_ms": t_guard_ms, "t_explain_ms": t_exp_ms, "guard_blocked_reason": "", "cost_blocked": False}
@@ -148,11 +158,8 @@ def validate_and_explain_node(state: AgentState) -> AgentState:
     est_bytes = exp["estimated_bytes"]
     total_cost = exp["total_cost"]
 
-    if est_bytes > COST_MAX_BYTES or total_cost > COST_MAX_COST:
-        warn_msg = (
-            f"Vượt ngưỡng chi phí quét tối đa (~{format_bytes_vi(est_bytes)} • Cost {total_cost:.1f}). "
-            "Vui lòng thêm điều kiện lọc ngày hoặc nhóm dữ liệu."
-        )
+    warn_msg = cost_block_message(est_bytes, total_cost)
+    if warn_msg:
         return {
             "sql": sanitized_sql, "estimated_rows": est_rows, "estimated_bytes": est_bytes,
             "total_cost": total_cost, "cost_status": "blocked", "cost_warning_vi": warn_msg,

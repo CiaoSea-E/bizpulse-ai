@@ -6,7 +6,10 @@ from collections import defaultdict, deque
 
 from fastapi import Depends, HTTPException, Request
 
+from backend.app.core.config import TRUSTED_PROXY_HOPS
 from backend.app.security.auth import get_current_user
+
+MAX_TRACKED_KEYS = 10_000
 
 
 class SlidingWindowRateLimiter:
@@ -23,6 +26,9 @@ class SlidingWindowRateLimiter:
         ts = time.monotonic() if now is None else now
         cutoff = ts - self.window_seconds
         with self._lock:
+            if len(self._hits) >= MAX_TRACKED_KEYS:
+                for stale in [k for k, hits in self._hits.items() if not hits or hits[-1] <= cutoff]:
+                    del self._hits[stale]
             bucket = self._hits[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
@@ -42,20 +48,31 @@ chat_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
 
 
 def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Client IP; X-Forwarded-For is only read as far as our own trusted proxies wrote it."""
+    if TRUSTED_PROXY_HOPS > 0:
+        hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        if len(hops) >= TRUSTED_PROXY_HOPS:
+            return hops[-TRUSTED_PROXY_HOPS]
     return request.client.host if request.client else "unknown"
 
 
-def enforce_login_rate_limit(request: Request) -> None:
-    allowed, retry_after = login_limiter.allow(f"login:{_client_ip(request)}")
+def _enforce_login_key(key: str) -> None:
+    allowed, retry_after = login_limiter.allow(key)
     if not allowed:
         raise HTTPException(
             status_code=429,
             detail="Quá nhiều lần đăng nhập liên tiếp. Vui lòng thử lại sau.",
             headers={"Retry-After": str(retry_after)},
         )
+
+
+def enforce_login_rate_limit(request: Request) -> None:
+    _enforce_login_key(f"login:{_client_ip(request)}")
+
+
+def enforce_account_login_rate_limit(email: str) -> None:
+    """Limit attempts per account so rotating IP addresses does not help guess one password."""
+    _enforce_login_key(f"login-email:{email.strip().lower()[:254]}")
 
 
 def enforce_chat_rate_limit(

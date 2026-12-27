@@ -24,7 +24,7 @@ pip install -r backend/requirements.txt
 cp .env.example .env
 ```
 
-Sau đó mở `.env` và điền `GROQ_API_KEY` (bắt buộc để chạy LLM) và `JWT_SECRET` (khuyến nghị đổi khi deploy). `GEMINI_API_KEY` và `REDIS_URL` là tùy chọn (nếu để trống hệ thống tự fallback sang feature hashing 768 chiều và PostgreSQL state store).
+Sau đó mở `.env` và điền `GROQ_API_KEY` (bắt buộc để chạy LLM) và `JWT_SECRET` (nếu để giá trị mẫu, app dùng khóa ngẫu nhiên tạm thời và bạn phải đăng nhập lại sau mỗi lần khởi động). `GEMINI_API_KEY` và `REDIS_URL` là tùy chọn (nếu để trống hệ thống tự fallback sang feature hashing 768 chiều và PostgreSQL state store).
 
 ### 2. Khởi động PostgreSQL kèm `pgvector` bằng Docker
 
@@ -32,7 +32,7 @@ Sau đó mở `.env` và điền `GROQ_API_KEY` (bắt buộc để chạy LLM) 
 docker compose up -d postgres
 ```
 
-Lệnh này tự động khởi tạo `bizpulse_db` (`pgvector/pgvector:pg16`, cổng `5432`), nạp `database/schema.sql`, tạo role chỉ đọc `bizpulse_readonly`, và `REVOKE ALL` quyền truy cập của `bizpulse_readonly` trên các bảng nội bộ (`users`, `app_sessions`, `app_pending_approvals`).
+Lệnh này tự động khởi tạo `bizpulse_db` (`pgvector/pgvector:pg16`, cổng `5432`), nạp `database/schema.sql`, tạo role chỉ đọc `bizpulse_readonly`, và `REVOKE ALL` quyền truy cập của `bizpulse_readonly` trên các bảng nội bộ (`users`, `query_logs`, `query_feedback`, `app_sessions`, `app_pending_approvals`).
 
 *(Tùy chọn)* Nếu muốn dùng Redis cho session/HITL:
 ```bash
@@ -67,13 +67,31 @@ Mở trình duyệt tại: **http://localhost:8000/**
 
 ---
 
+## Mô hình bảo mật
+
+- **Che PII ở tầng database:** truy vấn của Analyst chạy dưới role `bizpulse_analyst`, role này không có quyền trên `public.customers` mà chỉ đọc được view `analyst_safe.customers` đã che sẵn ([`database/analyst_access.sql`](database/analyst_access.sql)). Đổi alias hay biến đổi chuỗi trong SQL không làm lộ dữ liệu gốc. Hệ quả: Analyst không tìm kiếm được theo tên, email hay SĐT thật.
+- **HITL bắt buộc:** `/api/approve` chỉ nhận phiên duyệt còn hạn của chính người dùng đó và mỗi phiên chỉ chạy được một lần. SQL đã sửa được kiểm duyệt và ước lượng chi phí lại.
+- **SQL guard:** chỉ `SELECT` trên 5 bảng nghiệp vụ và `business_glossary`, tối đa 500 dòng, hàm lạ bị chặn mặc định.
+- **Giới hạn đã biết:** câu hỏi và kết quả của Admin được gửi tới Groq/Gemini dạng chưa che; rate limit nằm trong RAM nên chỉ đúng với một worker.
+
+## Kết quả đánh giá (44 câu cần sinh SQL)
+
+| Cách chấm | Baseline | BizPulse-AI |
+|---|---:|---:|
+| Nghiêm ngặt: đúng cả tập cột | 20,5% (9/44) | 43,2% (19/44) |
+| Nới lỏng: cho phép thừa/thiếu cột phụ | 31,8% (14/44) | 77,3% (34/44) |
+
+Cách chấm và chi tiết theo độ khó: [`eval/eval_report_50.md`](eval/eval_report_50.md). SQL trong báo cáo được sinh ngày 23/12/2026, trước lần cập nhật prompt của v2.3, nên cần chạy lại `python scripts/run_eval_50.py` (cần API key) để có số liệu cho phiên bản hiện tại. Chấm lại SQL đã lưu mà không gọi LLM: `python scripts/run_eval_50.py --rescore`.
+
+---
+
 ## Kiểm thử & Chất lượng mã nguồn
 
 ```bash
 # Kiểm tra lint
-ruff check backend tests scripts
+ruff check backend tests scripts alembic
 
-# Chạy toàn bộ Unit Test (bảo mật SQL, PII, JWT, state store, rate limit, AI summary)
+# Chạy toàn bộ test (cần PostgreSQL đang chạy; không cần API key)
 pytest -v
 
 # Chạy kiểm thử E2E thật (yêu cầu server đang chạy trên cổng 8000)
@@ -90,6 +108,7 @@ bizpulse-ai/
 ├── .env.example              # Mẫu biến môi trường
 ├── alembic/ & alembic.ini    # Database migrations (0001_initial_schema)
 ├── database/
+│   ├── analyst_access.sql    # Role bizpulse_analyst & view khách hàng đã che PII
 │   ├── schema.sql            # Schema nghiệp vụ, Hybrid RAG (tsvector/HNSW), quyền bizpulse_readonly
 │   └── seed_data.py          # Sinh 10.000 bản ghi tiếng Việt mô phỏng
 ├── backend/

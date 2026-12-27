@@ -10,6 +10,21 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bizpulse_db
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bizpulse_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,11 +40,16 @@ jobs:
           pip install -r backend/requirements.txt
 
       - name: Run Ruff lint check
-        run: ruff check backend tests scripts
+        run: ruff check backend tests scripts alembic
 
-      - name: Run unit tests (pytest)
+      - name: Load database schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d bizpulse_db -f database/schema.sql
+
+      - name: Run all tests (pytest)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bizpulse_db
           READ_ONLY_DATABASE_URL: postgresql://bizpulse_readonly:readonly_password_2026@localhost:5432/bizpulse_db
           JWT_SECRET: ci-test-secret
-        run: pytest -v tests/test_security_unit.py tests/test_rate_limit.py
+        run: pytest -v
