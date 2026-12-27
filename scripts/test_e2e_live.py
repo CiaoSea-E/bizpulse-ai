@@ -167,7 +167,8 @@ def test_5_unsafe_sql(analyst_token: str):
 
 
 def test_6_tampered_approve_sql_guard(admin_token: str):
-    r = requests.post(
+    # 1. Unknown/forged approval_id must be rejected with HTTP 404
+    r_fake = requests.post(
         f"{BASE}/api/approve",
         headers=auth_headers(admin_token),
         json={
@@ -177,8 +178,40 @@ def test_6_tampered_approve_sql_guard(admin_token: str):
         },
         timeout=30,
     )
-    print("Test 6 Tampered SQL Guard:", r.status_code, r.text)
-    assert r.status_code == 400, f"Expected HTTP 400, got {r.status_code}"
+    print("Test 6a Unknown approval_id:", r_fake.status_code, r_fake.text)
+    assert r_fake.status_code == 404, f"Expected HTTP 404 for unknown approval_id, got {r_fake.status_code}"
+
+    # 2. Tampering SQL on a real approval_id must be blocked with HTTP 400
+    r_chat = requests.post(
+        f"{BASE}/api/chat",
+        headers=auth_headers(admin_token),
+        json={"session_id": "e2e-test-6", "message": "Có tổng cộng bao nhiêu mặt hàng?"},
+        timeout=60,
+    )
+    assert r_chat.status_code == 200, f"Phase A failed: {r_chat.status_code} {r_chat.text}"
+    d_chat = r_chat.json()
+    assert d_chat["status"] == "awaiting_approval", f"Unexpected Phase A status: {d_chat}"
+
+    r_tamper = requests.post(
+        f"{BASE}/api/approve",
+        headers=auth_headers(admin_token),
+        json={
+            "approval_id": d_chat["approval_id"],
+            "sql": "DELETE FROM orders;",
+            "approved": True,
+        },
+        timeout=30,
+    )
+    print("Test 6b Tampered SQL Guard:", r_tamper.status_code, r_tamper.text)
+    assert r_tamper.status_code == 400, f"Expected HTTP 400, got {r_tamper.status_code}"
+
+    # Clean up unused approval
+    requests.post(
+        f"{BASE}/api/approve",
+        headers=auth_headers(admin_token),
+        json={"approval_id": d_chat["approval_id"], "sql": d_chat["sql"], "approved": False},
+        timeout=30,
+    )
 
 
 def test_7_governance_403(analyst_token: str):

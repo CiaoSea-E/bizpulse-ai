@@ -57,9 +57,12 @@ def _gemini_embed(text: str) -> list[float] | None:
             contents=text,
             config=types.EmbedContentConfig(output_dimensionality=VECTOR_DIM),
         )
-        values = list(resp.embeddings[0].values) if resp.embeddings else []
+        values = [float(x) for x in resp.embeddings[0].values] if resp.embeddings else []
         if len(values) != VECTOR_DIM:
             raise ValueError(f"Expected {VECTOR_DIM} dims, got {len(values)}")
+        norm = math.sqrt(sum(x * x for x in values))
+        if norm > 0.0:
+            values = [x / norm for x in values]
         return values
     except Exception as exc:
         logger.warning(

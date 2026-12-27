@@ -18,13 +18,19 @@ SELECT
     customer_id,
     CAST(
         CASE
+            WHEN length(btrim(full_name)) = 0 THEN '***'
             WHEN strpos(btrim(full_name), ' ') = 0 THEN left(btrim(full_name), 1) || '***'
             ELSE left(btrim(full_name), 1) || '*** '
                  || left(reverse(split_part(reverse(btrim(full_name)), ' ', 1)), 1) || '***'
         END AS VARCHAR(120)
     ) AS full_name,
     CAST('***@***.com' AS VARCHAR(150)) AS email,
-    CAST(left(phone, 3) || '****' || right(phone, 3) AS VARCHAR(20)) AS phone,
+    CAST(
+        CASE
+            WHEN length(phone) >= 6 THEN left(phone, 3) || '****' || right(phone, 3)
+            ELSE '****'
+        END AS VARCHAR(20)
+    ) AS phone,
     segment,
     city,
     created_at

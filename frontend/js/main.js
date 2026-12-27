@@ -1,7 +1,7 @@
 import { handleLoginSubmit, initAuth, logout, quickLogin, renderUserSidebar, setOnLoginSuccess } from "./auth.js?v=2.3";
 import { fetchHealth, handleSubmit, resetChat, sendMessage } from "./chat.js?v=2.3";
 import { closeGlossaryModal, closeLogsModal, loadLogs, openGlossaryModal, openLogsModal, saveGlossaryItem } from "./modals.js?v=2.3";
-import { resetPipelineToIdle, togglePipelinePanel } from "./pipeline.js?v=2.3";
+import { resetPipelineToIdle, togglePipelinePanel } from "./pipeline.js?v=2.4";
 import { applyTheme, getCurrentTheme, toggleTheme } from "./theme.js?v=2.3";
 import { refreshIcons } from "./utils.js?v=2.3";
 
