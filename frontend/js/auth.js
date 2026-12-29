@@ -1,12 +1,17 @@
-import { TOKEN_KEY, USER_KEY } from "./config.js?v=2.3";
-import { hidePipelinePanel, resetPipelineToIdle } from "./pipeline.js?v=2.3";
-import { refreshIcons } from "./utils.js?v=2.3";
+import { TOKEN_KEY, USER_KEY } from "./config.js?v=2.7";
+import { hidePipelinePanel, resetPipelineToIdle } from "./pipeline.js?v=2.7";
+import { refreshIcons } from "./utils.js?v=2.7";
 
 let currentUser = null;
 let onLoginSuccessCallback = null;
+let onLogoutCallback = null;
 
 export function setOnLoginSuccess(fn) {
   onLoginSuccessCallback = fn;
+}
+
+export function setOnLogout(fn) {
+  onLogoutCallback = fn;
 }
 
 export function getCurrentUser() {
@@ -88,16 +93,28 @@ export async function authFetch(url, options = {}) {
   const res = await fetch(url, { ...options, headers });
   if (res.status === 401) {
     clearSessionAuth();
+    if (typeof onLogoutCallback === "function") onLogoutCallback();
+    document.getElementById("glossaryModal")?.classList.add("hidden");
+    document.getElementById("logsModal")?.classList.add("hidden");
+    resetPipelineToIdle();
+    hidePipelinePanel();
     openLoginModal("Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.");
   }
   return res;
 }
 
+function setLoginButtonsDisabled(disabled) {
+  const btn = document.getElementById("btnLoginSubmit");
+  if (btn) btn.disabled = disabled;
+  document.querySelectorAll("[data-quick-email][data-quick-password]").forEach((b) => {
+    b.disabled = disabled;
+  });
+}
+
 export async function performLogin(email, password) {
   const errEl = document.getElementById("loginError");
-  const btn = document.getElementById("btnLoginSubmit");
   errEl.classList.add("hidden");
-  btn.disabled = true;
+  setLoginButtonsDisabled(true);
 
   try {
     const res = await fetch("/api/auth/login", {
@@ -105,7 +122,7 @@ export async function performLogin(email, password) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       errEl.textContent = data.detail || "Đăng nhập thất bại.";
       errEl.classList.remove("hidden");
@@ -120,7 +137,7 @@ export async function performLogin(email, password) {
     errEl.textContent = "Không thể kết nối máy chủ xác thực.";
     errEl.classList.remove("hidden");
   } finally {
-    btn.disabled = false;
+    setLoginButtonsDisabled(false);
   }
 }
 
@@ -139,6 +156,9 @@ export function quickLogin(email, password) {
 
 export function logout() {
   clearSessionAuth();
+  if (typeof onLogoutCallback === "function") onLogoutCallback();
+  document.getElementById("glossaryModal")?.classList.add("hidden");
+  document.getElementById("logsModal")?.classList.add("hidden");
   resetPipelineToIdle();
   hidePipelinePanel();
   openLoginModal("");
@@ -152,8 +172,19 @@ export async function initAuth() {
   }
   try {
     const res = await authFetch("/api/auth/me");
-    if (!res.ok) return;
-    const user = await res.json();
+    if (!res.ok) {
+      if (res.status !== 401) {
+        clearSessionAuth();
+        openLoginModal("Không thể xác thực phiên làm việc. Vui lòng đăng nhập lại.");
+      }
+      return;
+    }
+    const user = await res.json().catch(() => null);
+    if (!user) {
+      clearSessionAuth();
+      openLoginModal("Phản hồi xác thực không hợp lệ. Vui lòng đăng nhập lại.");
+      return;
+    }
     currentUser = user;
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     renderUserSidebar();

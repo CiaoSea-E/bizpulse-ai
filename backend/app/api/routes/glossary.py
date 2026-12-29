@@ -3,14 +3,14 @@
 from fastapi import APIRouter, Depends
 
 from backend.app.api.schemas import GlossaryCreateRequest
-from backend.app.security.auth import require_admin
+from backend.app.security.auth import get_current_user, require_admin
 from backend.app.services.glossary_service import get_glossary_items, save_glossary_term
 
 router = APIRouter(prefix="/api/glossary", tags=["glossary"])
 
 
 @router.get("")
-def get_glossary():
+def get_glossary(_user: dict[str, str] = Depends(get_current_user)):
     return get_glossary_items()
 
 

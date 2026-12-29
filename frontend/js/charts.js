@@ -1,4 +1,4 @@
-import { detectMetricType, formatAxisCompact, formatDateVi, getCssVar, getFriendlyColName, isIsoDateString } from "./utils.js?v=2.3";
+import { detectMetricType, formatAxisCompact, formatDateVi, getCssVar, getFriendlyColName, isIsoDateString } from "./utils.js?v=2.7";
 
 let chartInstances = {};
 
@@ -26,10 +26,11 @@ export function updateAllChartsTheme() {
     if (type !== "pie" && chart.options.scales) {
       if (chart.options.scales.x) {
         chart.options.scales.x.ticks.color = tickColor;
+        if (chart.options.scales.x.grid) chart.options.scales.x.grid.color = gridColor;
       }
       if (chart.options.scales.y) {
         chart.options.scales.y.ticks.color = tickColor;
-        chart.options.scales.y.grid.color = gridColor;
+        if (chart.options.scales.y.grid) chart.options.scales.y.grid.color = gridColor;
       }
     }
     if (chart.options.plugins?.legend?.labels) {
@@ -72,14 +73,16 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
   const useAverageOnDup =
     metricType === "percent" || /(^|_)(avg|mean|unit_price|cost_price)(_|$)|stock/i.test(colNameStr);
 
-  // Format date labels consistently for time series / ISO dates
+  // Format date labels consistently for time series / ISO dates; preserve null/invalid as null (never coerce to 0)
   const rawPairs = rows.map((r) => {
     const rawLbl = r[chartCfg.label_col];
     const lblStr = isIsoDateString(rawLbl) ? formatDateVi(rawLbl) : String(rawLbl ?? "");
+    const rawVal = r[chartCfg.value_col];
+    const numVal = rawVal === null || rawVal === undefined || rawVal === "" ? null : Number(rawVal);
     return {
       rawLabel: String(rawLbl ?? ""),
       label: lblStr,
-      value: Number(r[chartCfg.value_col] ?? 0),
+      value: numVal !== null && Number.isFinite(numVal) ? numVal : null,
     };
   });
 
@@ -89,7 +92,7 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
     const aggMap = new Map();
     for (const p of rawPairs) {
       const prev = aggMap.get(p.label) || { sum: 0, count: 0 };
-      if (Number.isFinite(p.value)) {
+      if (p.value !== null && Number.isFinite(p.value)) {
         prev.sum += p.value;
         prev.count += 1;
       }
@@ -97,7 +100,7 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
     }
     points = Array.from(aggMap.entries()).map(([label, agg]) => ({
       label,
-      value: useAverageOnDup && agg.count > 0 ? agg.sum / agg.count : agg.sum,
+      value: agg.count === 0 ? null : useAverageOnDup ? agg.sum / agg.count : agg.sum,
     }));
   } else {
     points = rawPairs.map((p) => ({ label: p.label, value: p.value }));
@@ -106,23 +109,34 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
   const totalUnique = points.length;
   const isTimeSeries =
     chartType === "line" ||
-    /(day|date|month|ngay|thang)/i.test(String(chartCfg.label_col || "")) ||
+    /(day|date|month|year|quarter|week|ngay|thang|nam|quy|tuan)/i.test(String(chartCfg.label_col || "")) ||
     rawPairs.every((p) => isIsoDateString(p.rawLabel));
   const hasPinnedView = points.some((p) => p.label.includes("[Đang xem]"));
 
   let titleSuffix = "";
   if (chartType === "line") {
-    points = points.slice(0, 90);
+    if (points.length > 90) {
+      points = points.slice(0, 90);
+      titleSuffix = ` • 90 / ${totalUnique} điểm`;
+    }
   } else if (chartType === "bar") {
     if (!isTimeSeries && !hasPinnedView) {
-      points.sort((a, b) => b.value - a.value);
+      points.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
     }
     if (points.length > 15) {
       points = points.slice(0, 15);
       titleSuffix = ` • Top 15 / ${totalUnique} mục`;
     }
   } else {
-    points = points.slice(0, 15);
+    points = points.filter((p) => p.value !== null && p.value > 0);
+    const totalPieValid = points.length;
+    points.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+    if (points.length > 15) {
+      const top14 = points.slice(0, 14);
+      const restSum = points.slice(14).reduce((acc, p) => acc + (p.value ?? 0), 0);
+      points = restSum > 0 ? [...top14, { label: "Khác", value: restSum }] : top14;
+      titleSuffix = ` • Top 14 + Khác / ${totalPieValid} mục`;
+    }
   }
 
   if (titleElId && titleSuffix) {
@@ -190,7 +204,8 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
               return fullLabels[idx] ?? items[0].label ?? "";
             },
             label: (ctxItem) => {
-              const raw = Number(ctxItem.raw ?? 0);
+              if (ctxItem.raw === null || ctxItem.raw === undefined) return `${friendlyMetric}: —`;
+              const raw = Number(ctxItem.raw);
               const formatted = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(raw);
               const unit = isPctMetric ? "%" : isMoneyMetric ? " ₫" : "";
               return `${friendlyMetric}: ${formatted}${unit}`;
@@ -209,7 +224,10 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
                   ticks: {
                     color: tickColor,
                     font: { size: 11 },
-                    callback: (v) => (isPctMetric ? `${v}%` : formatAxisCompact(v)),
+                    callback: (v) =>
+                      isPctMetric
+                        ? `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(Number(v))}%`
+                        : formatAxisCompact(v),
                   },
                 },
                 y: {
@@ -238,7 +256,10 @@ export function renderChart(canvasId, chartCfg, rows, titleElId = "") {
                   ticks: {
                     color: tickColor,
                     font: { size: 11 },
-                    callback: (v) => (isPctMetric ? `${v}%` : formatAxisCompact(v)),
+                    callback: (v) =>
+                      isPctMetric
+                        ? `${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(Number(v))}%`
+                        : formatAxisCompact(v),
                   },
                 },
               },

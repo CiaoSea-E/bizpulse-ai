@@ -111,10 +111,54 @@ def _is_retryable_status(exc: Exception) -> tuple[bool, bool]:
     return (is_429 or is_503 or is_404 or is_json_fail, is_429)
 
 
+def _try_gemini(
+    prepared: list[dict],
+    temperature: float,
+    json_mode: bool,
+) -> tuple[str | None, str | None, Exception | None]:
+    """Attempt a single Gemini generation call; returns (content, provider, err)."""
+    if not is_valid_key(GEMINI_API_KEY):
+        return (None, None, None)
+    try:
+        from google import genai
+        from google.genai import types
+
+        gclient = genai.Client(api_key=GEMINI_API_KEY)
+        system_parts = [m["content"] for m in prepared if m.get("role") == "system"]
+        user_parts = [
+            f"{m.get('role', 'user').upper()}: {m.get('content', '')}"
+            for m in prepared
+            if m.get("role") != "system"
+        ]
+        prompt = "\n\n".join(user_parts)
+        config_args: dict = {"temperature": temperature}
+        if system_parts:
+            config_args["system_instruction"] = "\n".join(system_parts)
+        if json_mode:
+            config_args["response_mime_type"] = "application/json"
+
+        gresp = gclient.models.generate_content(
+            model=GEMINI_FALLBACK_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(**config_args),
+        )
+        gcontent = gresp.text or ""
+        if not gcontent.strip():
+            logger.warning("Gemini model %s returned empty content.", GEMINI_FALLBACK_MODEL)
+            return (None, None, RuntimeError(f"Empty content from {GEMINI_FALLBACK_MODEL}"))
+        if json_mode:
+            extract_json(gcontent)
+        return (gcontent, f"gemini:{GEMINI_FALLBACK_MODEL}", None)
+    except Exception as exc:
+        logger.warning("Gemini model %s failed (%s).", GEMINI_FALLBACK_MODEL, exc)
+        return (None, None, exc)
+
+
 def call_llm(
     messages: list[dict],
     temperature: float = 0.0,
     json_mode: bool = False,
+    prefer_gemini: bool = False,
 ) -> tuple[str, str]:
     prepared = _prepare_messages(messages, json_mode)
     kwargs: dict = {"temperature": temperature}
@@ -125,6 +169,16 @@ def call_llm(
     saw_429 = False
     all_429 = True
     tried_groq = False
+    tried_gemini = False
+
+    if prefer_gemini and is_valid_key(GEMINI_API_KEY):
+        tried_gemini = True
+        gcontent, gprovider, gerr = _try_gemini(prepared, temperature, json_mode)
+        if gcontent is not None and gprovider is not None:
+            return (gcontent, gprovider)
+        if gerr is not None:
+            last_err = gerr
+            logger.warning("Preferred Gemini call failed; falling back to Groq.")
 
     if is_valid_key(GROQ_API_KEY):
         client = Groq(api_key=GROQ_API_KEY, timeout=25.0, max_retries=1)
@@ -173,49 +227,19 @@ def call_llm(
                         continue
                     if not should_fallback:
                         break
-            if saw_429 and all_429 and attempt == 0 and not is_valid_key(GEMINI_API_KEY):
+            if saw_429 and all_429 and attempt == 0 and (tried_gemini or not is_valid_key(GEMINI_API_KEY)):
                 time.sleep(8.0)
                 continue
             break
     else:
         all_429 = False
 
-    if is_valid_key(GEMINI_API_KEY):
-        from google import genai
-        from google.genai import types
-
-        gclient = genai.Client(api_key=GEMINI_API_KEY)
-        system_parts = [m["content"] for m in prepared if m.get("role") == "system"]
-        user_parts = [
-            f"{m.get('role', 'user').upper()}: {m.get('content', '')}"
-            for m in prepared
-            if m.get("role") != "system"
-        ]
-        prompt = "\n\n".join(user_parts)
-        config_args: dict = {"temperature": temperature}
-        if system_parts:
-            config_args["system_instruction"] = "\n".join(system_parts)
-        if json_mode:
-            config_args["response_mime_type"] = "application/json"
-
-        gresp = gclient.models.generate_content(
-            model=GEMINI_FALLBACK_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(**config_args),
-        )
-        gcontent = gresp.text or ""
-        if not gcontent.strip():
-            logger.warning("Gemini model %s returned empty content.", GEMINI_FALLBACK_MODEL)
-            last_err = RuntimeError(f"Empty content from {GEMINI_FALLBACK_MODEL}")
-        elif json_mode:
-            try:
-                extract_json(gcontent)
-                return (gcontent, f"gemini:{GEMINI_FALLBACK_MODEL}")
-            except Exception as parse_exc:
-                logger.warning("Gemini model %s returned invalid JSON (%s).", GEMINI_FALLBACK_MODEL, parse_exc)
-                last_err = parse_exc
-        else:
-            return (gcontent, f"gemini:{GEMINI_FALLBACK_MODEL}")
+    if not tried_gemini and is_valid_key(GEMINI_API_KEY):
+        gcontent, gprovider, gerr = _try_gemini(prepared, temperature, json_mode)
+        if gcontent is not None and gprovider is not None:
+            return (gcontent, gprovider)
+        if gerr is not None:
+            last_err = gerr
 
     if tried_groq and saw_429 and all_429:
         raise RuntimeError(

@@ -1,6 +1,6 @@
-import { updateAllChartsTheme } from "./charts.js?v=2.3";
-import { THEME_KEY } from "./config.js?v=2.3";
-import { refreshIcons } from "./utils.js?v=2.3";
+import { updateAllChartsTheme } from "./charts.js?v=2.7";
+import { THEME_KEY } from "./config.js?v=2.7";
+import { refreshIcons } from "./utils.js?v=2.7";
 
 export function getCurrentTheme() {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";

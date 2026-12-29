@@ -25,6 +25,10 @@ class AgentState(TypedDict, total=False):
     error_msg: str
     retry_count: int
     provider_used: str
+    intent_provider: str
+    schema_count: int
+    glossary_count: int
+    fewshot_count: int
     status: str
     approval_id: str
     t_intent_ms: int

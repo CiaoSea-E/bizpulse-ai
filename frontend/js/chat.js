@@ -1,5 +1,5 @@
-import { authFetch, getCurrentUser, getToken, openLoginModal } from "./auth.js?v=2.3";
-import { destroyAllCharts, renderChart } from "./charts.js?v=2.3";
+import { authFetch, getCurrentUser, getToken, openLoginModal } from "./auth.js?v=2.7";
+import { destroyAllCharts, renderChart } from "./charts.js?v=2.7";
 import {
   applyLivePipelineStep,
   hidePipelinePanel,
@@ -9,7 +9,7 @@ import {
   renderPipeline,
   resetPipelineToIdle,
   startPhaseBAnimation,
-} from "./pipeline.js?v=2.3";
+} from "./pipeline.js?v=2.7";
 import {
   copySqlById,
   copyText,
@@ -23,24 +23,46 @@ import {
   formatSqlPretty,
   getFriendlyColName,
   isIsoDateString,
+  isNonFormattedNumberCol,
   refreshIcons,
-} from "./utils.js?v=2.3";
+} from "./utils.js?v=2.7";
 
 let sessionId = "sess-" + Math.random().toString(36).slice(2, 10);
 let lastUserQuestion = "";
+let isRequestBusy = false;
+const hitlOriginalSql = new Map();
+
+function setInteractionBusy(busy) {
+  isRequestBusy = busy;
+  const btnSend = document.getElementById("btnSend");
+  const btnNew = document.getElementById("btnNewChat");
+  if (btnSend) btnSend.disabled = busy;
+  if (btnNew) btnNew.disabled = busy;
+  document.querySelectorAll(".prompt-card[data-q], [data-followup-btn='true']").forEach((b) => {
+    b.disabled = busy;
+  });
+}
 
 export async function fetchHealth() {
+  const dotEl = document.getElementById("healthDot");
   try {
     const res = await fetch("/api/health");
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
     const data = await res.json();
     document.getElementById("healthRows").textContent = `${formatNumber(data.retail_rows)} dòng`;
     document.getElementById("healthRag").textContent = `${data.rag_docs} tài liệu`;
     document.getElementById("healthModel").textContent = data.groq_model || "--";
-    document.getElementById("healthDot").innerHTML =
-      `<span class="w-1.5 h-1.5 rounded-full bg-current dot-pulse"></span> Sẵn sàng`;
+    if (dotEl) {
+      dotEl.className = "inline-flex items-center gap-1.5 text-[11px] font-medium text-accent";
+      dotEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-current dot-pulse"></span> Sẵn sàng`;
+    }
   } catch {
-    document.getElementById("healthDot").innerHTML =
-      `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Mất kết nối`;
+    if (dotEl) {
+      dotEl.className = "inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-500";
+      dotEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Mất kết nối`;
+    }
   }
 }
 
@@ -70,7 +92,7 @@ function appendLoading() {
   div.className = "max-w-3xl mx-auto flex items-center gap-2.5 text-xs text-muted surface-card border border-token rounded-xl px-4 py-3";
   div.innerHTML = `
     <i data-lucide="loader-2" class="w-4 h-4 text-accent animate-spin shrink-0"></i>
-    <span>AI Agent đang phân tích ý định, truy xuất Hybrid RAG &amp; kiểm tra an toàn SQL...</span>
+    <span>Hệ thống đang phân tích câu hỏi &amp; kiểm tra an toàn truy vấn...</span>
   `;
   container.appendChild(div);
   refreshIcons();
@@ -107,23 +129,40 @@ function toggleHitlDetails(approvalId) {
   if (btn) btn.textContent = isHidden ? "Thu gọn" : "Xem chi tiết";
 }
 
-function collapseHitlCard(approvalId) {
+function collapseHitlCard(approvalId, summaryText = "", tone = "ok") {
   const card = document.getElementById(`hitl-${approvalId}`);
   const bodyEl = document.getElementById(`hitl-body-${approvalId}`);
   const collapsedEl = document.getElementById(`hitl-collapsed-${approvalId}`);
   const actionsEl = document.getElementById(`hitl-actions-${approvalId}`);
+  const summaryEl = document.getElementById(`hitl-summary-${approvalId}`);
+  const badgeEl = document.getElementById(`hitl-status-badge-${approvalId}`);
   if (!card || !bodyEl || !collapsedEl) return;
+  if (summaryEl && summaryText) {
+    const iconName = tone === "cancelled" ? "x-circle" : "check-circle-2";
+    const iconCls = tone === "cancelled" ? "text-muted" : "text-accent";
+    summaryEl.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconCls}"></i><span>${escapeHtml(summaryText)}</span>`;
+  }
+  if (badgeEl) {
+    if (tone === "cancelled") {
+      badgeEl.className = "px-2.5 py-0.5 rounded-full surface-subtle border border-token text-muted text-[11px] font-semibold inline-flex items-center gap-1.5";
+      badgeEl.innerHTML = `<i data-lucide="x-circle" class="w-3.5 h-3.5"></i><span>Đã hủy</span>`;
+    } else {
+      badgeEl.className = "px-2.5 py-0.5 rounded-full badge-ok text-[11px] font-semibold inline-flex items-center gap-1.5";
+      badgeEl.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Đã duyệt</span>`;
+    }
+  }
   card.className = "max-w-3xl mx-auto surface-card border border-token rounded-xl px-4 py-2.5 space-y-3";
   if (actionsEl) actionsEl.classList.add("hidden");
   bodyEl.classList.add("hidden");
   collapsedEl.classList.remove("hidden");
+  refreshIcons();
 }
 
 function buildKpiCardsHtml(columns, rows) {
   if (!Array.isArray(rows) || rows.length !== 1) return "";
   const row = rows[0];
   const numericCols = columns.filter(
-    (c) => typeof row[c] === "number" && Number.isFinite(row[c]) && detectMetricType(c) !== "id"
+    (c) => typeof row[c] === "number" && Number.isFinite(row[c]) && !isNonFormattedNumberCol(c)
   );
   if (!numericCols.length) return "";
   const colsClass = numericCols.length <= 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
@@ -153,7 +192,9 @@ function orderTableColumns(columns) {
     const lower = String(col).toLowerCase();
     const pIdx = READABLE_COL_PRIORITY.indexOf(lower);
     if (pIdx !== -1) return pIdx;
-    if (detectMetricType(col) === "id") return 200;
+    const mType = detectMetricType(col);
+    if (mType === "index") return 50;
+    if (mType === "id") return 200;
     return 100;
   };
   return columns
@@ -165,7 +206,7 @@ function orderTableColumns(columns) {
 function formatTableCell(val, colName) {
   if (val === null || val === undefined) return "";
   if (isIsoDateString(val)) return escapeHtml(formatDateVi(val));
-  if (detectMetricType(colName) === "id") return escapeHtml(val);
+  if (isNonFormattedNumberCol(colName)) return escapeHtml(val);
   return formatNumber(val);
 }
 
@@ -174,16 +215,22 @@ function appendResultCard(data) {
   const uid = "res-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
   const questionText = data.question || lastUserQuestion || "Truy vấn dữ liệu";
   const user = getCurrentUser();
+  const isAdmin = user && user.role === "admin";
 
   const piiBadge = data.pii_masked
-    ? `<span class="px-2.5 py-0.5 rounded-full badge-warn text-[11px] font-semibold inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i><span>Đã che PII (Analyst)</span></span>`
-    : `<span class="px-2.5 py-0.5 rounded-full badge-ok text-[11px] font-semibold inline-flex items-center gap-1"><i data-lucide="unlock" class="w-3 h-3"></i><span>Dữ liệu đầy đủ</span></span>`;
+    ? `<span class="px-2.5 py-0.5 rounded-full badge-warn text-[11px] font-semibold inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i><span>Đã che dữ liệu cá nhân</span></span>`
+    : isAdmin
+      ? `<span class="px-2.5 py-0.5 rounded-full badge-ok text-[11px] font-semibold inline-flex items-center gap-1"><i data-lucide="unlock" class="w-3 h-3"></i><span>Toàn quyền (Admin)</span></span>`
+      : `<span class="px-2.5 py-0.5 rounded-full surface-subtle border border-token text-muted text-[11px] font-medium inline-flex items-center gap-1"><i data-lucide="shield-check" class="w-3 h-3 text-accent"></i><span>Không chứa dữ liệu cá nhân</span></span>`;
 
   const cols = orderTableColumns(data.columns || []);
   const rows = data.rows || [];
   const kpiCardsHtml = buildKpiCardsHtml(cols, rows);
-  const prettySql = formatSqlPretty(data.sql);
-  const numericColSet = new Set(cols.filter((c) => rows.some((r) => typeof r[c] === "number" && Number.isFinite(r[c]))));
+  const rawSql = data.sql || "";
+  const prettySql = formatSqlPretty(rawSql);
+  const numericColSet = new Set(
+    cols.filter((c) => !isNonFormattedNumberCol(c) && rows.some((r) => typeof r[c] === "number" && Number.isFinite(r[c])))
+  );
 
   const insightsHtml = (data.insights || [])
     .map((item) => `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-current text-accent mt-2 shrink-0"></span><span>${escapeHtml(item)}</span></li>`)
@@ -198,8 +245,7 @@ function appendResultCard(data) {
       (r) =>
         `<tr class="table-row-hover border-b border-token">${cols
           .map((c) => {
-            const isId = detectMetricType(c) === "id";
-            const align = !isId && (typeof r[c] === "number" || numericColSet.has(c)) ? "text-right tabular-nums font-medium" : "text-left";
+            const align = numericColSet.has(c) ? "text-right tabular-nums font-medium" : "text-left";
             return `<td class="px-3.5 py-2.5 text-xs text-main ${align} whitespace-nowrap">${formatTableCell(r[c], c)}</td>`;
           })
           .join("")}</tr>`
@@ -270,14 +316,16 @@ function appendResultCard(data) {
   refreshIcons();
 
   document.getElementById(`csv-${uid}`).addEventListener("click", () => downloadCsv(cols, rows));
-  document.getElementById(`copy-res-sql-${uid}`)?.addEventListener("click", (e) => copyText(prettySql, e.currentTarget));
+  document.getElementById(`copy-res-sql-${uid}`)?.addEventListener("click", (e) => copyText(rawSql, e.currentTarget));
 
   const followContainer = document.getElementById(`followups-${uid}`);
   if (followContainer) {
     followUps.forEach((fq) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "cursor-pointer px-3 py-1.5 rounded-full btn-ghost text-xs font-medium text-left";
+      btn.dataset.followupBtn = "true";
+      btn.disabled = isRequestBusy;
+      btn.className = "cursor-pointer px-3 py-1.5 rounded-full btn-ghost text-xs font-medium text-left disabled:opacity-50";
       btn.textContent = fq;
       btn.addEventListener("click", () => sendMessage(fq));
       followContainer.appendChild(btn);
@@ -302,13 +350,14 @@ function appendResultCard(data) {
         return;
       }
       if (fbData.promoted_to_rag) {
-        if (statusEl) statusEl.textContent = "Đã lưu vào Hybrid RAG.";
+        if (statusEl) statusEl.textContent = "Đã lưu làm mẫu tham khảo.";
         if (typeof fbData.rag_docs === "number") document.getElementById("healthRag").textContent = `${fbData.rag_docs} tài liệu`;
       } else if (statusEl) {
         statusEl.textContent = rating === 1 ? "Đã ghi nhận đánh giá hữu ích." : "Đã ghi nhận góp ý.";
       }
     } catch {
       if (statusEl) statusEl.textContent = "Lỗi kết nối khi gửi phản hồi.";
+      btns.forEach((b) => b && (b.disabled = false));
     }
   };
 
@@ -321,10 +370,15 @@ function appendResultCard(data) {
 }
 
 async function approveQuery(approvalId, approved) {
+  if (isRequestBusy) return;
   const sqlEl = document.getElementById(`sql-${approvalId}`);
-  const sql = sqlEl ? sqlEl.value : "";
+  const editedText = sqlEl ? sqlEl.value : "";
+  const origEntry = hitlOriginalSql.get(approvalId);
+  const wasEdited = Boolean(origEntry && editedText.trim() !== origEntry.pretty.trim());
+  const sql = !wasEdited && origEntry ? origEntry.raw : editedText;
   const card = document.getElementById(`hitl-${approvalId}`);
   if (card) card.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  setInteractionBusy(true);
   const loadingId = appendLoading();
   if (approved) startPhaseBAnimation();
 
@@ -338,18 +392,25 @@ async function approveQuery(approvalId, approved) {
     document.getElementById(loadingId)?.remove();
 
     if (!res.ok) {
-      const errMsg = data.detail || "Bị chặn bởi SQL Guardrail";
+      const errMsg = data.detail || "Bị chặn bởi kiểm duyệt bảo mật";
       markRunningStepAsError(errMsg);
       if (card) card.querySelectorAll("button").forEach((b) => (b.disabled = false));
       appendSystemMessage(`Bị chặn / Lỗi: ${errMsg}`, "blocked");
       return;
     }
     if (Array.isArray(data.trace)) renderPipeline(data.trace, data.total_ms || 0);
+    hitlOriginalSql.delete(approvalId);
     if (data.status === "cancelled") {
+      collapseHitlCard(approvalId, "Đã hủy thực thi truy vấn", "cancelled");
+      if (card) card.querySelectorAll("button").forEach((b) => (b.disabled = false));
       appendSystemMessage(data.message, "info");
       return;
     }
-    collapseHitlCard(approvalId);
+    if (wasEdited) {
+      collapseHitlCard(approvalId, "Đã duyệt SQL (đã chỉnh sửa)", "ok");
+    } else {
+      collapseHitlCard(approvalId, "", "ok");
+    }
     if (card) card.querySelectorAll("button").forEach((b) => (b.disabled = false));
     appendResultCard(data);
   } catch {
@@ -357,13 +418,17 @@ async function approveQuery(approvalId, approved) {
     markRunningStepAsError("Lỗi kết nối server khi thực thi SQL.");
     if (card) card.querySelectorAll("button").forEach((b) => (b.disabled = false));
     appendSystemMessage("Lỗi kết nối server khi thực thi SQL.", "blocked");
+  } finally {
+    setInteractionBusy(false);
   }
 }
 
 function appendHitlCard(data) {
   const container = document.getElementById("chatContainer");
   const estBytesStr = formatBytesVi(data.estimated_bytes || 0);
-  const prettySql = formatSqlPretty(data.sql);
+  const rawSql = data.sql || "";
+  const prettySql = formatSqlPretty(rawSql);
+  hitlOriginalSql.set(data.approval_id, { raw: rawSql, pretty: prettySql });
   const sources = data.retrieved_sources || [];
   const ragDetailsHtml = sources.length
     ? `<details class="text-xs text-muted"><summary class="cursor-pointer inline-flex items-center gap-1.5 hover:text-main font-medium select-none"><i data-lucide="layers" class="w-3.5 h-3.5 text-accent"></i><span>Đã tham chiếu ${sources.length} nguồn ngữ cảnh</span></summary><ul class="mt-2 pl-4 space-y-1 border-l border-token">${sources.map((s) => `<li class="text-[11px] text-muted flex items-center gap-1.5"><i data-lucide="file-text" class="w-3 h-3 shrink-0"></i><span>${escapeHtml(s)}</span></li>`).join("")}</ul></details>`
@@ -378,7 +443,7 @@ function appendHitlCard(data) {
   div.className = "max-w-3xl mx-auto surface-card border border-token rounded-2xl p-5 space-y-3.5";
   div.innerHTML = `
     <div id="hitl-collapsed-${data.approval_id}" class="hidden flex items-center justify-between gap-3 text-xs">
-      <div class="flex items-center gap-2 font-medium text-main">
+      <div id="hitl-summary-${data.approval_id}" class="flex items-center gap-2 font-medium text-main">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-accent"></i><span>Đã duyệt SQL</span>
         <span class="text-muted font-normal tabular-nums">• ~${formatNumber(data.estimated_rows)} dòng • ~${estBytesStr}</span>
       </div>
@@ -387,7 +452,7 @@ function appendHitlCard(data) {
     <div id="hitl-body-${data.approval_id}" class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full badge-accent text-[11px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>HITL • Chờ phê duyệt</span></span>
+          <span id="hitl-status-badge-${data.approval_id}" class="px-2.5 py-0.5 rounded-full badge-accent text-[11px] font-semibold inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Chờ xác nhận</span></span>
           <span class="text-xs text-muted tabular-nums">Ước tính: <strong class="text-main">~${formatNumber(data.estimated_rows)} dòng • ~${estBytesStr}</strong></span>
         </div>
         <span class="text-[11px] font-mono text-muted">${escapeHtml(data.provider_used || "")}</span>
@@ -420,16 +485,16 @@ function appendHitlCard(data) {
 
 export async function sendMessage(text) {
   const q = text.trim();
-  if (!q) return;
+  if (!q || isRequestBusy) return false;
   if (!getToken()) {
     openLoginModal("Vui lòng đăng nhập trước khi đặt câu hỏi.");
-    return;
+    return false;
   }
 
   lastUserQuestion = q;
   appendUserMessage(q);
   const loadingId = appendLoading();
-  document.getElementById("btnSend").disabled = true;
+  setInteractionBusy(true);
   initPhaseAPipeline();
 
   try {
@@ -444,7 +509,7 @@ export async function sendMessage(text) {
       const errMsg = errData.detail || "Không thể xử lý câu hỏi.";
       markRunningStepAsError(errMsg);
       appendSystemMessage(`Lỗi: ${errMsg}`, "blocked");
-      return;
+      return true;
     }
 
     const { result: data, streamError } = await readChatSseStream(res, applyLivePipelineStep);
@@ -453,46 +518,64 @@ export async function sendMessage(text) {
     if (streamError) {
       markRunningStepAsError(streamError);
       appendSystemMessage(`Lỗi: ${streamError}`, "blocked");
-      return;
+      return true;
     }
     if (!data) {
       markRunningStepAsError("Luồng SSE kết thúc không có dữ liệu.");
       appendSystemMessage("Không nhận được phản hồi hoàn chỉnh từ máy chủ.", "blocked");
-      return;
+      return true;
     }
     if (Array.isArray(data.trace)) renderPipeline(data.trace, data.total_ms || 0);
     if (data.status === "awaiting_approval") appendHitlCard(data);
     else if (data.status === "clarify") appendSystemMessage(data.message, "clarify");
     else if (data.status === "blocked" || data.status === "out_of_scope") appendSystemMessage(data.message, "blocked");
     else appendSystemMessage(data.message || "Không thể xử lý yêu cầu.", "blocked");
+    return true;
   } catch {
     document.getElementById(loadingId)?.remove();
-    markRunningStepAsError("Không thể kết nối đến backend FastAPI.");
-    appendSystemMessage("Không thể kết nối đến backend FastAPI.", "blocked");
+    markRunningStepAsError("Không thể kết nối đến máy chủ phân tích.");
+    appendSystemMessage("Không thể kết nối đến máy chủ phân tích.", "blocked");
+    return true;
   } finally {
-    document.getElementById("btnSend").disabled = false;
+    setInteractionBusy(false);
   }
 }
 
-export function handleSubmit(e) {
+export async function handleSubmit(e) {
   e.preventDefault();
+  if (isRequestBusy) return;
   const input = document.getElementById("chatInput");
   const val = input.value;
+  if (!val.trim()) return;
+  if (!getToken()) {
+    openLoginModal("Vui lòng đăng nhập trước khi đặt câu hỏi.");
+    return;
+  }
   input.value = "";
-  sendMessage(val);
+  await sendMessage(val);
 }
 
-export async function resetChat() {
-  await authFetch(`/api/session/${sessionId}`, { method: "DELETE" }).catch(() => {});
+export function clearChatUi() {
   destroyAllCharts();
+  hitlOriginalSql.clear();
+  lastUserQuestion = "";
   sessionId = "sess-" + Math.random().toString(36).slice(2, 10);
   const container = document.getElementById("chatContainer");
   const emptyState = document.getElementById("emptyState");
-  Array.from(container.children).forEach((child) => {
-    if (child !== emptyState) child.remove();
-  });
+  if (container) {
+    Array.from(container.children).forEach((child) => {
+      if (child !== emptyState) child.remove();
+    });
+  }
   showEmptyState();
   resetPipelineToIdle();
   hidePipelinePanel();
   refreshIcons();
+}
+
+export async function resetChat() {
+  if (isRequestBusy) return;
+  const oldSessionId = sessionId;
+  clearChatUi();
+  await authFetch(`/api/session/${oldSessionId}`, { method: "DELETE" }).catch(() => {});
 }

@@ -1,13 +1,38 @@
-import { authFetch, getCurrentUser, getToken, openLoginModal } from "./auth.js?v=2.3";
-import { fetchHealth } from "./chat.js?v=2.3";
-import { escapeHtml, formatBytesVi, formatNumber, formatSqlPretty, refreshIcons } from "./utils.js?v=2.3";
+import { authFetch, getCurrentUser, getToken, openLoginModal } from "./auth.js?v=2.7";
+import { fetchHealth } from "./chat.js?v=2.7";
+import { LOG_STATUS_LABELS } from "./config.js?v=2.7";
+import { escapeHtml, formatBytesVi, formatNumber, formatSqlPretty, refreshIcons } from "./utils.js?v=2.7";
+
+function setGlossaryStatus(msg = "", tone = "info") {
+  const el = document.getElementById("glossaryFormStatus");
+  if (!el) return;
+  if (!msg) {
+    el.classList.add("hidden");
+    el.textContent = "";
+    return;
+  }
+  const clsMap = {
+    ok: "badge-ok",
+    error: "badge-danger",
+    info: "surface-subtle border border-token text-muted",
+  };
+  el.className = `px-3 py-2 rounded-lg text-xs font-medium ${clsMap[tone] || clsMap.info}`;
+  el.textContent = msg;
+}
 
 export async function openGlossaryModal() {
   document.getElementById("glossaryModal")?.classList.remove("hidden");
+  setGlossaryStatus("");
   const adminForm = document.getElementById("glossaryAdminForm");
+  const readonlyNote = document.getElementById("glossaryReadonlyNote");
   const user = getCurrentUser();
-  if (user && user.role === "admin") adminForm?.classList.remove("hidden");
-  else adminForm?.classList.add("hidden");
+  if (user && user.role === "admin") {
+    adminForm?.classList.remove("hidden");
+    readonlyNote?.classList.add("hidden");
+  } else {
+    adminForm?.classList.add("hidden");
+    readonlyNote?.classList.remove("hidden");
+  }
   await loadGlossary();
   refreshIcons();
 }
@@ -20,9 +45,19 @@ export async function loadGlossary() {
   const listEl = document.getElementById("glossaryList");
   listEl.innerHTML = `<p class="text-xs text-muted">Đang tải từ điển...</p>`;
   try {
-    const res = await fetch("/api/glossary");
-    const data = await res.json();
-    listEl.innerHTML = (data.items || [])
+    const res = await authFetch("/api/glossary");
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      listEl.innerHTML = `<p class="text-xs text-rose-500">${escapeHtml(err.detail || "Không thể tải từ điển chỉ số.")}</p>`;
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    const items = data?.items || [];
+    if (!items.length) {
+      listEl.innerHTML = `<p class="text-xs text-muted">Chưa có chỉ số nào trong từ điển.</p>`;
+      return;
+    }
+    listEl.innerHTML = items
       .map(
         (g) => `
         <div class="p-3.5 rounded-xl border border-token surface-card space-y-1.5">
@@ -38,41 +73,53 @@ export async function loadGlossary() {
 }
 
 export async function saveGlossaryItem() {
+  const btn = document.getElementById("btnSaveGlossary");
   const term = document.getElementById("glTerm").value.trim();
   const definition = document.getElementById("glDef").value.trim();
   const sql_formula = document.getElementById("glFormula").value.trim();
   if (!term || !definition || !sql_formula) {
-    alert("Vui lòng nhập đầy đủ thông tin!");
+    setGlossaryStatus("Vui lòng nhập đầy đủ Tên chỉ số, Định nghĩa và Công thức SQL.", "error");
     return;
   }
-  const res = await authFetch("/api/glossary", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ term, definition, sql_formula }),
-  });
-  if (res.ok) {
-    document.getElementById("glTerm").value = "";
-    document.getElementById("glDef").value = "";
-    document.getElementById("glFormula").value = "";
-    await loadGlossary();
-    await fetchHealth();
-  } else {
-    const err = await res.json().catch(() => ({}));
-    alert(err.detail || "Không thể lưu chỉ số.");
+  const origLabel = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Đang lưu...";
+  }
+  setGlossaryStatus("Đang lưu chỉ số và cập nhật kho tri thức...", "info");
+  try {
+    const res = await authFetch("/api/glossary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ term, definition, sql_formula }),
+    });
+    if (res.ok) {
+      document.getElementById("glTerm").value = "";
+      document.getElementById("glDef").value = "";
+      document.getElementById("glFormula").value = "";
+      setGlossaryStatus("Đã lưu chỉ số mới và cập nhật từ điển thành công.", "ok");
+      await loadGlossary();
+      await fetchHealth();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setGlossaryStatus(err.detail || "Không thể lưu chỉ số.", "error");
+    }
+  } catch {
+    setGlossaryStatus("Lỗi kết nối máy chủ khi lưu chỉ số.", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origLabel || "Lưu & cập nhật";
+    }
   }
 }
 
 function logStatusBadge(status) {
-  const map = {
-    completed: "badge-ok",
-    blocked: "badge-danger",
-    error: "badge-danger",
-    clarify: "badge-warn",
-    cancelled: "surface-subtle border border-token text-muted",
-    out_of_scope: "surface-subtle border border-token text-muted",
+  const meta = LOG_STATUS_LABELS[status] || {
+    label: status || "--",
+    cls: "surface-subtle border border-token text-muted",
   };
-  const cls = map[status] || "surface-subtle border border-token text-muted";
-  return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${cls}">${escapeHtml(status || "--")}</span>`;
+  return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${meta.cls}">${escapeHtml(meta.label)}</span>`;
 }
 
 export async function openLogsModal() {

@@ -1,13 +1,20 @@
-import { BASE_PIPELINE_STEPS } from "./config.js?v=2.3";
-import { escapeHtml, formatNumber, refreshIcons } from "./utils.js?v=2.3";
+import { BASE_PIPELINE_STEPS } from "./config.js?v=2.7";
+import { escapeHtml, formatNumber, refreshIcons } from "./utils.js?v=2.7";
 
-let pipelineTimeoutId = null;
 let currentPipelineSteps = BASE_PIPELINE_STEPS.map((s) => ({
   ...s,
   status: "idle",
   duration_ms: 0,
   detail: "",
 }));
+
+function calcTotalMs(steps = currentPipelineSteps) {
+  return steps.reduce((acc, s) => acc + (Number(s.duration_ms) || 0), 0);
+}
+
+function findStep(stepId) {
+  return currentPipelineSteps.find((s) => s.step_id === stepId) || null;
+}
 
 export function openPipelinePanel() {
   const panel = document.getElementById("pipelinePanel");
@@ -25,14 +32,10 @@ export function togglePipelinePanel() {
 }
 
 export function stopPipelineAnimation() {
-  if (pipelineTimeoutId !== null) {
-    clearTimeout(pipelineTimeoutId);
-    pipelineTimeoutId = null;
-  }
+  // Không còn timer giả lập bước 7; giữ export rỗng để tương thích ngược
 }
 
 export function markRunningStepAsError(errMsg) {
-  stopPipelineAnimation();
   let updated = false;
   for (const step of currentPipelineSteps) {
     if (step.status === "running") {
@@ -45,7 +48,7 @@ export function markRunningStepAsError(errMsg) {
     currentPipelineSteps[0].status = "error";
     currentPipelineSteps[0].detail = errMsg || "Xử lý thất bại";
   }
-  renderPipeline(currentPipelineSteps, 0);
+  renderPipeline(currentPipelineSteps, calcTotalMs());
 }
 
 // Trên màn hình hẹp panel phủ lên khung chat nên chỉ mở khi người dùng bấm nút
@@ -55,7 +58,6 @@ function autoOpenPipelinePanel() {
 
 export function initPhaseAPipeline() {
   autoOpenPipelinePanel();
-  stopPipelineAnimation();
   currentPipelineSteps = BASE_PIPELINE_STEPS.map((s) => ({
     ...s,
     status: "idle",
@@ -75,39 +77,30 @@ export function applyLivePipelineStep(evt) {
     duration_ms: typeof evt.duration_ms === "number" ? evt.duration_ms : currentPipelineSteps[idx].duration_ms,
     detail: evt.detail ?? currentPipelineSteps[idx].detail,
   };
-  const runningTotal = currentPipelineSteps.reduce((acc, s) => acc + (s.duration_ms || 0), 0);
-  renderPipeline(currentPipelineSteps, runningTotal);
+  renderPipeline(currentPipelineSteps, calcTotalMs());
 }
 
 export function startPhaseBAnimation() {
   autoOpenPipelinePanel();
-  stopPipelineAnimation();
-  if (currentPipelineSteps[5]) {
-    currentPipelineSteps[5].status = "done";
-    currentPipelineSteps[5].detail = "Người dùng đã phê duyệt SQL";
+  const hitl = findStep("hitl_gate");
+  const dbStep = findStep("db_execute");
+  const aiStep = findStep("pii_and_ai");
+  if (hitl) {
+    hitl.status = "done";
+    hitl.detail = "Người dùng đã phê duyệt SQL";
   }
-  if (currentPipelineSteps[6]) {
-    currentPipelineSteps[6].status = "running";
-    currentPipelineSteps[6].detail = "Đang chạy truy vấn...";
+  if (dbStep) {
+    dbStep.status = "running";
+    dbStep.detail = "Đang thực thi truy vấn & tổng hợp AI...";
   }
-  if (currentPipelineSteps[7]) {
-    currentPipelineSteps[7].status = "idle";
-    currentPipelineSteps[7].detail = "";
+  if (aiStep) {
+    aiStep.status = "idle";
+    aiStep.detail = "Chờ kết quả thực thi";
   }
-  renderPipeline(currentPipelineSteps, 0);
-
-  pipelineTimeoutId = setTimeout(() => {
-    if (currentPipelineSteps[6] && currentPipelineSteps[6].status === "running") {
-      currentPipelineSteps[6].status = "done";
-      currentPipelineSteps[7].status = "running";
-      currentPipelineSteps[7].detail = "Đang che PII & tổng hợp AI...";
-      renderPipeline(currentPipelineSteps, 0);
-    }
-  }, 350);
+  renderPipeline(currentPipelineSteps, calcTotalMs());
 }
 
 export function resetPipelineToIdle() {
-  stopPipelineAnimation();
   currentPipelineSteps = BASE_PIPELINE_STEPS.map((s) => ({
     ...s,
     status: "idle",

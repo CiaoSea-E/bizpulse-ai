@@ -69,19 +69,19 @@ def classify_intent_node(state: AgentState) -> AgentState:
     if intent == "unsafe_sql":
         reply = msg or "Yêu cầu bị từ chối: Hệ thống chỉ hỗ trợ truy vấn đọc (SELECT) và bảo vệ an toàn dữ liệu."
         save_turn(state["session_id"], question, reply=reply)
-        return {"intent": "unsafe_sql", "status": "blocked", "response_message": reply, "provider_used": provider, "t_intent_ms": t_ms}
+        return {"intent": "unsafe_sql", "status": "blocked", "response_message": reply, "provider_used": provider, "intent_provider": provider, "t_intent_ms": t_ms}
 
     if intent == "out_of_scope":
         reply = msg or "Xin lỗi, câu hỏi nằm ngoài phạm vi dữ liệu bán lẻ & tồn kho của hệ thống."
         save_turn(state["session_id"], question, reply=reply)
-        return {"intent": "out_of_scope", "status": "out_of_scope", "response_message": reply, "provider_used": provider, "t_intent_ms": t_ms}
+        return {"intent": "out_of_scope", "status": "out_of_scope", "response_message": reply, "provider_used": provider, "intent_provider": provider, "t_intent_ms": t_ms}
 
     if intent == "ambiguous":
         reply = msg or "Bạn muốn xem cụ thể chỉ số nào (doanh thu, lợi nhuận, hay tồn kho) và trong khoảng thời gian nào (ví dụ tháng 10 hoặc tháng 11/2026)?"
         save_turn(state["session_id"], question, reply=reply)
-        return {"intent": "ambiguous", "status": "clarify", "response_message": reply, "provider_used": provider, "t_intent_ms": t_ms}
+        return {"intent": "ambiguous", "status": "clarify", "response_message": reply, "provider_used": provider, "intent_provider": provider, "t_intent_ms": t_ms}
 
-    return {"intent": "valid_sql", "retry_count": 0, "provider_used": provider, "t_intent_ms": t_ms}
+    return {"intent": "valid_sql", "retry_count": 0, "provider_used": provider, "intent_provider": provider, "t_intent_ms": t_ms}
 
 
 def retrieve_context_node(state: AgentState) -> AgentState:
@@ -93,6 +93,9 @@ def retrieve_context_node(state: AgentState) -> AgentState:
         "glossary": rag["glossary"],
         "few_shots": rag["few_shots"],
         "retrieved_sources": rag["sources"],
+        "schema_count": len(rag["schemas"]),
+        "glossary_count": len(rag["glossary"]),
+        "fewshot_count": len(rag["few_shots"]),
         "t_rag_ms": t_ms,
     }
 
@@ -138,6 +141,28 @@ def cost_block_message(est_bytes: int, total_cost: float) -> str:
         f"Vượt ngưỡng chi phí quét tối đa (~{format_bytes_vi(est_bytes)} • Cost {total_cost:.1f}). "
         "Vui lòng thêm điều kiện lọc ngày hoặc nhóm dữ liệu."
     )
+
+
+def sanitize_explain_error_vi(raw_err: str) -> str:
+    """Convert raw psycopg2/SQLAlchemy EXPLAIN errors into safe Vietnamese messages."""
+    err_l = (raw_err or "").lower()
+    if "undefinedcolumn" in err_l or ("column" in err_l and "does not exist" in err_l):
+        return "Câu lệnh SQL tham chiếu cột không tồn tại. Vui lòng kiểm tra lại tên cột và bấm duyệt lại."
+    if "undefinedtable" in err_l or ("relation" in err_l and "does not exist" in err_l):
+        return "Câu lệnh SQL tham chiếu bảng không tồn tại hoặc không có quyền truy cập."
+    if "syntaxerror" in err_l or "syntax error" in err_l:
+        return "Câu lệnh SQL sai cú pháp PostgreSQL. Vui lòng chỉnh sửa lại rồi bấm duyệt."
+    if "permission denied" in err_l:
+        return "Bạn không có quyền truy cập bảng hoặc đối tượng được tham chiếu trong câu lệnh SQL."
+    if "undefinedfunction" in err_l or ("function" in err_l and "does not exist" in err_l):
+        return "Câu lệnh SQL sử dụng hàm không hợp lệ hoặc không khớp kiểu dữ liệu."
+    if "groupingerror" in err_l or "must appear in the group by" in err_l:
+        return "Lỗi gom nhóm SQL (GROUP BY thiếu cột). Vui lòng chỉnh sửa lại câu lệnh."
+    if "divisionbyzero" in err_l or "division by zero" in err_l:
+        return "Phép chia cho 0 trong câu lệnh SQL (hãy dùng NULLIF ở mẫu số)."
+    if "timeout" in err_l:
+        return "Truy vấn ước lượng vượt quá thời gian cho phép. Vui lòng thu hẹp phạm vi dữ liệu."
+    return "Câu lệnh SQL không hợp lệ khi kiểm tra EXPLAIN trên PostgreSQL. Vui lòng chỉnh sửa lại rồi bấm duyệt."
 
 
 def validate_and_explain_node(state: AgentState) -> AgentState:
@@ -212,6 +237,7 @@ def repair_sql_node(state: AgentState) -> AgentState:
         ],
         temperature=0.0,
         json_mode=True,
+        prefer_gemini=True,
     )
     t_ms = int((time.perf_counter() - t0) * 1000)
     parsed = extract_json(raw)
@@ -311,6 +337,7 @@ def _build_full_summary(columns: list[str], rows: list[dict[str, Any]]) -> str:
             continue
         vals = [r.get(col) for r in rows if r.get(col) is not None]
         if not vals:
+            lines.append(f"- Cột `{col}`: toàn bộ giá trị là NULL (không có bản ghi khớp điều kiện tính tổng/thống kê)")
             continue
         num_pairs = [(float(r[col]), r) for r in rows if _is_number(r.get(col))]
         if num_pairs and len(num_pairs) == len(vals):
@@ -392,9 +419,12 @@ def analyze_results(
     columns: list[str],
     masked_rows: list[dict[str, Any]],
     pii_masked: bool,
+    sql: str = "",
+    role: str = "",
 ) -> tuple[list[str], list[str], dict[str, str], str]:
     """Generate insights, follow-up questions, and chart config from PII-masked rows."""
     full_summary = _build_full_summary(columns, masked_rows)
+    sql_note = f"\nSQL đã thực thi:\n{sql}\n" if sql else ""
     pii_note = (
         "\nLƯU Ý BẢO MẬT PII: Các giá trị như `***@***.com`, `093****831`, `P*** H***` là chuỗi che bảo mật của hệ thống, "
         "TUYỆT ĐỐI KHÔNG suy diễn rằng khách hàng dùng chung domain email hay cùng đầu số.\n"
@@ -410,9 +440,11 @@ def analyze_results(
     user_prompt = (
         f"Câu hỏi: {question}\n"
         f"Các cột: {columns}\n"
+        f"{sql_note}"
         f"Tóm tắt toàn bộ dữ liệu ({len(masked_rows)} dòng):\n{full_summary}\n\n"
         "LƯU Ý QUAN TRỌNG: Các con số tổng/tỷ lệ/min/max/hiệu toàn cục CHỈ được lấy từ phần Tóm tắt toàn bộ dữ liệu; "
-        "tuyệt đối không suy diễn tỷ lệ toàn bộ từ 25 dòng mẫu, không tự nhẩm sai phép trừ và không ghi chữ '(mẫu 25 dòng)' vào tiêu đề biểu đồ."
+        "tuyệt đối không suy diễn tỷ lệ toàn bộ từ 25 dòng mẫu, không tự nhẩm sai phép trừ, viết số theo chuẩn Việt Nam (vd 3.208.504.117,6 ₫), "
+        "không in chữ '(null)' khi tổng hợp trả NULL, và không ghi chữ '(mẫu 25 dòng)' vào tiêu đề biểu đồ."
         f"{pii_note}{single_row_note}\n"
         f"Dữ liệu mẫu (25 dòng đầu):\n{json.dumps(masked_rows[:25], ensure_ascii=False)}"
     )
@@ -468,12 +500,16 @@ def analyze_results(
 
     min_insights = 1 if len(masked_rows) <= 1 else 3
     if len(insights) < min_insights:
+        if pii_masked:
+            access_note = "Dữ liệu đã được kiểm soát quyền truy cập và che thông tin cá nhân (PII) theo vai trò."
+        elif role.strip().lower() == "admin":
+            access_note = "Dữ liệu hiển thị đầy đủ theo quyền Admin."
+        else:
+            access_note = "Kết quả truy vấn không chứa thông tin cá nhân (PII)."
         insights = [
             f"Truy vấn đã thực thi an toàn và trả về {len(masked_rows)} dòng dữ liệu.",
-            f"Các trường thông tin chính gồm: {', '.join(columns[:5])}.",
-            "Dữ liệu đã được kiểm soát quyền truy cập và che thông tin cá nhân (PII) theo vai trò."
-            if pii_masked
-            else "Dữ liệu hiển thị đầy đủ theo quyền Admin.",
+            f"Kết quả gồm {len(columns)} trường thông tin.",
+            access_note,
         ]
     if len(follow_ups) < 3:
         defaults = [
