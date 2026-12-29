@@ -1,6 +1,7 @@
 """LangGraph workflow orchestration for BizPulse-AI Phase A and Phase B."""
 
 import hashlib
+import logging
 import time
 from typing import Any
 
@@ -13,6 +14,7 @@ from backend.app.agents.nodes import (
     generate_sql_node,
     repair_sql_node,
     retrieve_context_node,
+    sanitize_explain_error_vi,
     save_turn,
     validate_and_explain_node,
 )
@@ -35,6 +37,29 @@ class ApprovalNotFoundError(LookupError):
 
 
 APPROVAL_NOT_FOUND_MSG = "Phiên duyệt không tồn tại, đã hết hạn hoặc đã được sử dụng. Vui lòng đặt lại câu hỏi."
+logger = logging.getLogger(__name__)
+
+
+def _format_provider_short(provider: str) -> str:
+    p = (provider or "").strip().lower()
+    if p.startswith("gemini"):
+        return "Gemini"
+    if p.startswith("groq"):
+        return "Groq"
+    return "LLM"
+
+
+def _format_rag_detail(state_or_update: dict[str, Any]) -> str:
+    schema_n = state_or_update.get("schema_count")
+    if schema_n is None:
+        schema_n = len(state_or_update.get("schemas") or [])
+    glossary_n = state_or_update.get("glossary_count")
+    if glossary_n is None:
+        glossary_n = len(state_or_update.get("glossary") or [])
+    fewshot_n = state_or_update.get("fewshot_count")
+    if fewshot_n is None:
+        fewshot_n = len(state_or_update.get("few_shots") or [])
+    return f"{int(schema_n)} bảng + {int(glossary_n)} KPI + {int(fewshot_n)} mẫu Few-shot (pgvector + RRF)"
 
 
 def _scoped_session_id(session_id: str, user_email: str) -> str:
@@ -115,13 +140,15 @@ def _finalize_phase_a(
     trace = init_trace()
     t_intent = final_state.get("t_intent_ms", 0)
     provider = final_state.get("provider_used", "")
+    intent_provider = final_state.get("intent_provider") or provider
+    intent_lbl = _format_provider_short(intent_provider)
     intent = final_state.get("intent", "valid_sql")
     status = final_state.get("status")
 
     if status in ("clarify", "out_of_scope") or (status == "blocked" and not final_state.get("cost_blocked")):
         step_status = "clarify" if status == "clarify" else ("skipped" if status == "out_of_scope" else "blocked")
         detail = (
-            "Nhận diện: ambiguous (Groq)"
+            f"Nhận diện: ambiguous ({intent_lbl})"
             if status == "clarify"
             else ("Ngoài phạm vi bán lẻ" if status == "out_of_scope" else "Nhận diện: unsafe_sql (Đã chặn)")
         )
@@ -137,9 +164,13 @@ def _finalize_phase_a(
             "provider_used": provider, "trace": trace, "total_ms": total_ms, "log_id": log_id,
         }
 
-    set_step(trace, "classify_intent", "done", t_intent, f"Nhận diện: {intent} (Groq)")
-    set_step(trace, "hybrid_rag", "done", final_state.get("t_rag_ms", 0), "5 bảng + 5 KPI + 4 mẫu Few-shot (pgvector + RRF)")
-    set_step(trace, "generate_sql", "done", final_state.get("t_sql_ms", 0), f"Model: {provider or 'groq'}")
+    set_step(trace, "classify_intent", "done", t_intent, f"Nhận diện: {intent} ({intent_lbl})")
+    set_step(trace, "hybrid_rag", "done", final_state.get("t_rag_ms", 0), _format_rag_detail(final_state))
+    retries_for_label = int(final_state.get("retry_count", 0) or 0)
+    sql_model_detail = f"Model: {provider or 'groq'}"
+    if retries_for_label > 0:
+        sql_model_detail += f" (tự sửa lần {retries_for_label})"
+    set_step(trace, "generate_sql", "done", final_state.get("t_sql_ms", 0), sql_model_detail)
 
     if final_state.get("guard_blocked_reason"):
         set_step(trace, "sql_guard", "blocked", final_state.get("t_guard_ms", 0), f"Đã chặn: {final_state['guard_blocked_reason']}")
@@ -238,19 +269,23 @@ def _emit_step_events(node_name: str, update: dict[str, Any]) -> list[dict[str, 
         intent = update.get("intent", "valid_sql")
         status = update.get("status")
         t_ms = update.get("t_intent_ms", 0)
+        intent_lbl = _format_provider_short(update.get("intent_provider") or update.get("provider_used", ""))
         if status == "clarify":
-            return [{"step_id": "classify_intent", "status": "clarify", "duration_ms": t_ms, "detail": "Nhận diện: ambiguous (Groq)"}]
+            return [{"step_id": "classify_intent", "status": "clarify", "duration_ms": t_ms, "detail": f"Nhận diện: ambiguous ({intent_lbl})"}]
         if status == "out_of_scope":
             return [{"step_id": "classify_intent", "status": "skipped", "duration_ms": t_ms, "detail": "Ngoài phạm vi bán lẻ"}]
         if status == "blocked":
             return [{"step_id": "classify_intent", "status": "blocked", "duration_ms": t_ms, "detail": "Nhận diện: unsafe_sql (Đã chặn)"}]
-        return [{"step_id": "classify_intent", "status": "done", "duration_ms": t_ms, "detail": f"Nhận diện: {intent} (Groq)"}]
+        return [{"step_id": "classify_intent", "status": "done", "duration_ms": t_ms, "detail": f"Nhận diện: {intent} ({intent_lbl})"}]
     if node_name == "retrieve_context":
-        return [{"step_id": "hybrid_rag", "status": "done", "duration_ms": update.get("t_rag_ms", 0), "detail": "5 bảng + 5 KPI + 4 mẫu Few-shot (pgvector + RRF)"}]
+        return [{"step_id": "hybrid_rag", "status": "done", "duration_ms": update.get("t_rag_ms", 0), "detail": _format_rag_detail(update)}]
     if node_name == "generate_sql":
         return [{"step_id": "generate_sql", "status": "done", "duration_ms": update.get("t_sql_ms", 0), "detail": f"Model: {update.get('provider_used') or 'groq'}"}]
     if node_name == "repair_sql":
-        return [{"step_id": "generate_sql", "status": "running", "duration_ms": update.get("t_sql_ms", 0), "detail": f"Đang tự sửa SQL (lần {update.get('retry_count', 1)})..."}]
+        retries = int(update.get("retry_count", 1) or 1)
+        prov = update.get("provider_used") or ""
+        detail = f"Model: {prov} (tự sửa lần {retries})" if prov else f"Đã tự sửa SQL (lần {retries})"
+        return [{"step_id": "generate_sql", "status": "done", "duration_ms": update.get("t_sql_ms", 0), "detail": detail}]
     if node_name == "validate_and_explain":
         events: list[dict[str, Any]] = []
         if update.get("guard_blocked_reason"):
@@ -294,8 +329,11 @@ def stream_phase_a(
                 yield ("step", {"step_id": "hybrid_rag", "status": "running", "duration_ms": 0, "detail": "Đang truy xuất Hybrid RAG..."})
             elif node_name == "retrieve_context":
                 yield ("step", {"step_id": "generate_sql", "status": "running", "duration_ms": 0, "detail": "Đang sinh SQL..."})
-            elif node_name == "generate_sql":
+            elif node_name in ("generate_sql", "repair_sql"):
                 yield ("step", {"step_id": "sql_guard", "status": "running", "duration_ms": 0, "detail": "Đang kiểm duyệt sqlglot AST..."})
+            elif node_name == "validate_and_explain" and update.get("error_msg") and not update.get("cost_blocked") and state.get("retry_count", 0) < 3:
+                next_retry = int(state.get("retry_count", 0) or 0) + 1
+                yield ("step", {"step_id": "generate_sql", "status": "running", "duration_ms": state.get("t_sql_ms", 0), "detail": f"Đang tự sửa SQL (lần {next_retry})..."})
 
     result = _finalize_phase_a(state, session_id=session_id, message=message, role=role, user_email=user_email)
     yield ("result", result)
@@ -363,7 +401,8 @@ def run_phase_b(
     # SQL có thể đã được người dùng sửa sau Phase A nên phải ước lượng lại chi phí.
     plan = run_explain(sanitized_sql, role=role)
     if not plan["ok"]:
-        raise ValueError(f"PostgreSQL EXPLAIN lỗi: {plan['error']}")
+        logger.warning("EXPLAIN failed during /api/approve for %s: %s", user_email, plan["error"])
+        raise ValueError(sanitize_explain_error_vi(plan["error"]))
     est_rows, est_bytes = plan["estimated_rows"], plan["estimated_bytes"]
     cost_reason = cost_block_message(est_bytes, plan["total_cost"])
     if cost_reason:
@@ -414,7 +453,9 @@ def run_phase_b(
             "provider_used": "", "trace": trace, "total_ms": total_ms, "log_id": log_id,
         }
 
-    insights, follow_ups, chart, provider_used = analyze_results(question, columns, masked_rows, pii_masked)
+    insights, follow_ups, chart, provider_used = analyze_results(
+        question, columns, masked_rows, pii_masked, sql=sanitized_sql, role=role
+    )
     pii_lbl = "Chế độ Admin (Đầy đủ)" if role.strip().lower() == "admin" else ("Che PII: BẬT (Analyst)" if pii_masked else "Analyst (Không có PII)")
     set_step(trace, "pii_and_ai", "done", int((time.perf_counter() - t0_ai) * 1000), f"{pii_lbl} • {len(insights)} nhận xét • Biểu đồ: {chart['type']}")
     save_turn(session_id, question, sql=sanitized_sql, summary=f"Trả về {len(masked_rows)} dòng. {insights[0] if insights else ''}".strip())
